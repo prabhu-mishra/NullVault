@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.NullVault" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/vault_splash_background</item>
+    </style>
+
+    <style name="Theme.NullVault.Dark" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/vault_splash_background_dark</item>
+    </style>
+
+    <style name="Theme.NullVault.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/vault_splash_background_light</item>
+    </style>
+
+    <style name="Theme.NullVault.Starting" parent="@style/Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/vault_splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+        <item name="postSplashScreenTheme">@style/Theme.NullVault</item>
+        <item name="windowSplashScreenAnimationDuration">0</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.NullVault.Starting.Dark" parent="@style/Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/vault_splash_background_dark</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+        <item name="postSplashScreenTheme">@style/Theme.NullVault.Dark</item>
+        <item name="windowSplashScreenAnimationDuration">0</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.NullVault.Starting.Light" parent="@style/Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/vault_splash_background_light</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+        <item name="postSplashScreenTheme">@style/Theme.NullVault.Light</item>
+        <item name="windowSplashScreenAnimationDuration">0</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

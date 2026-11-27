@@ -1,0 +1,28 @@
+# Gradle and Android build outputs
+.gradle/
+**/build/
+.externalNativeBuild/
+.cxx/
+
+# Android Studio and Kotlin local state
+.idea/
+.kotlin/
+*.iml
+local.properties
+/.agents/
+/.aws/
+/.codex/
+
+# Local signing and environment configuration
+key.properties
+signing.properties
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+
+# Operating system and capture artifacts
+.DS_Store
+Thumbs.db
+/captures/

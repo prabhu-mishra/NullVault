@@ -1,0 +1,6 @@
+<!-- Locally authored CoC monogram, not a Clash of Clans logo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:strokeColor="#111111" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M9,5 C5,4 3,7 3,12 C3,17 5,20 9,19 M12,8 C10,8 10,16 12,16 C14,16 14,8 12,8 M21,6 C17,4 15,7 15,12 C15,17 17,20 21,18" />
+</vector>

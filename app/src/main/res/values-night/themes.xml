@@ -1,0 +1,14 @@
+<resources>
+    <style name="Theme.NullVault.Starting" parent="@style/Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/vault_splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+        <item name="postSplashScreenTheme">@style/Theme.NullVault</item>
+        <item name="windowSplashScreenAnimationDuration">0</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.NullVault" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/vault_splash_background</item>
+    </style>
+</resources>

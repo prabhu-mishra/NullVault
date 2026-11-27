@@ -1,0 +1,130 @@
+package com.example.nullvault.data.repository
+
+import android.content.Context
+import android.content.SharedPreferences
+import com.example.nullvault.data.model.Account
+import com.example.nullvault.utils.PasswordOptions
+import org.json.JSONArray
+
+enum class ThemeMode { Dark, Light, System }
+
+class VaultSettingsRepository(context: Context, preferencesName: String = "nullvault") {
+    private val preferences: SharedPreferences = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
+
+    fun themeMode(): ThemeMode = when (preferences.getString(KEY_THEME_MODE, null)) {
+        ThemeMode.Light.name -> ThemeMode.Light
+        ThemeMode.System.name -> ThemeMode.System
+        ThemeMode.Dark.name -> ThemeMode.Dark
+        else -> if (preferences.getBoolean("dark", true)) ThemeMode.Dark else ThemeMode.Light
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        preferences.edit().putString(KEY_THEME_MODE, mode.name).putBoolean("dark", mode != ThemeMode.Light).apply()
+    }
+
+    fun autoLockMinutes(): Int = preferences.getInt(KEY_AUTO_LOCK_MINUTES, 5).coerceIn(0, 60)
+    fun setAutoLockMinutes(value: Int) { preferences.edit().putInt(KEY_AUTO_LOCK_MINUTES, value.coerceIn(0, 60)).apply() }
+
+    /** Persisted so a process recreation cannot erase the time spent outside the app. */
+    fun backgroundedAtMillis(): Long = preferences.getLong(KEY_BACKGROUNDED_AT, 0L)
+    fun setBackgroundedAtMillis(value: Long) {
+        preferences.edit().putLong(KEY_BACKGROUNDED_AT, value.coerceAtLeast(0L)).commit()
+    }
+
+    fun biometricUnlockEnabled(): Boolean = preferences.getBoolean(KEY_BIOMETRIC_UNLOCK, false)
+    fun setBiometricUnlockEnabled(value: Boolean) { preferences.edit().putBoolean(KEY_BIOMETRIC_UNLOCK, value).apply() }
+
+    fun manualLockRequired(): Boolean = preferences.getBoolean(KEY_MANUAL_LOCK_REQUIRED, false)
+    fun setManualLockRequired(value: Boolean) { preferences.edit().putBoolean(KEY_MANUAL_LOCK_REQUIRED, value).commit() }
+
+    fun clipboardCleanupEnabled(): Boolean = preferences.getBoolean(KEY_CLIPBOARD_CLEANUP, true)
+    fun setClipboardCleanupEnabled(value: Boolean) { preferences.edit().putBoolean(KEY_CLIPBOARD_CLEANUP, value).apply() }
+
+    fun clipboardTimeoutSeconds(): Int = preferences.getInt(KEY_CLIPBOARD_TIMEOUT_SECONDS, 60).coerceIn(15, 600)
+    fun setClipboardTimeoutSeconds(value: Int) { preferences.edit().putInt(KEY_CLIPBOARD_TIMEOUT_SECONDS, value.coerceIn(15, 600)).apply() }
+
+    fun hideInRecents(): Boolean = preferences.getBoolean(KEY_HIDE_IN_RECENTS, true)
+    fun setHideInRecents(value: Boolean) { preferences.edit().putBoolean(KEY_HIDE_IN_RECENTS, value).apply() }
+
+    fun passwordOptions(): PasswordOptions = PasswordOptions(
+        length = preferences.getInt(KEY_PASSWORD_LENGTH, 20).coerceIn(8, 128),
+        uppercase = preferences.getBoolean(KEY_PASSWORD_UPPER, true),
+        lowercase = preferences.getBoolean(KEY_PASSWORD_LOWER, true),
+        numbers = preferences.getBoolean(KEY_PASSWORD_NUMBERS, true),
+        symbols = preferences.getBoolean(KEY_PASSWORD_SYMBOLS, true)
+    )
+
+    fun setPasswordOptions(options: PasswordOptions) {
+        options.validate()
+        preferences.edit()
+            .putInt(KEY_PASSWORD_LENGTH, options.length)
+            .putBoolean(KEY_PASSWORD_UPPER, options.uppercase)
+            .putBoolean(KEY_PASSWORD_LOWER, options.lowercase)
+            .putBoolean(KEY_PASSWORD_NUMBERS, options.numbers)
+            .putBoolean(KEY_PASSWORD_SYMBOLS, options.symbols)
+            .apply()
+    }
+
+    /** Full user-managed category configuration. Existing defaults/custom categories migrate once. */
+    @Synchronized
+    fun categories(): List<String> {
+        val saved = preferences.getString(KEY_CATEGORY_CONFIGURATION, null)
+        if (saved != null) return parseCategoryList(saved) ?: emptyList()
+
+        val legacyCustom = preferences.getString(KEY_CUSTOM_CATEGORIES, "[]")
+        val migrated = (DEFAULT_CATEGORIES + (parseCategoryList(legacyCustom) ?: emptyList()))
+            .distinctBy { it.lowercase() }
+        setCategories(migrated)
+        return migrated
+    }
+
+    fun categoriesFor(accounts: List<Account>): List<String> {
+        val inUse = accounts.map { it.category.trim() }.filter(String::isNotBlank)
+        return (categories() + inUse).distinctBy { it.lowercase() }
+    }
+
+    @Synchronized
+    fun setCategories(categories: List<String>): Boolean {
+        val values = categories.map(String::trim).filter(String::isNotBlank).distinctBy { it.lowercase() }
+        val json = JSONArray().apply { values.forEach { put(it) } }
+        return preferences.edit()
+            .putString(KEY_CATEGORY_CONFIGURATION, json.toString())
+            .putString(KEY_CUSTOM_CATEGORIES, JSONArray().apply {
+                values.filterNot { name -> DEFAULT_CATEGORIES.any { it.equals(name, true) } }.forEach { put(it) }
+            }.toString())
+            .commit()
+    }
+
+    /** Compatibility entry point for existing call sites and older backup metadata. */
+    fun customCategories(): List<String> = categories().filterNot { name -> DEFAULT_CATEGORIES.any { it.equals(name, true) } }
+
+    fun setCustomCategories(categories: List<String>): Boolean {
+        return setCategories(DEFAULT_CATEGORIES.filterNot { default -> categories.any { it.equals(default, true) } } + categories)
+    }
+
+    private fun parseCategoryList(raw: String?): List<String>? = runCatching {
+        val values = JSONArray(raw ?: "[]")
+        (0 until values.length()).map { values.getString(it).trim() }
+            .filter(String::isNotBlank)
+            .distinctBy { it.lowercase() }
+    }.getOrNull()
+
+    private companion object {
+        val DEFAULT_CATEGORIES = listOf("Personal", "Work", "Social", "Finance", "Shopping", "Gaming", "Other")
+        const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_AUTO_LOCK_MINUTES = "auto_lock_minutes"
+        const val KEY_BACKGROUNDED_AT = "backgrounded_at_millis"
+        const val KEY_BIOMETRIC_UNLOCK = "biometric_unlock"
+        const val KEY_MANUAL_LOCK_REQUIRED = "manual_lock_required"
+        const val KEY_CLIPBOARD_CLEANUP = "clipboard_cleanup"
+        const val KEY_CLIPBOARD_TIMEOUT_SECONDS = "clipboard_timeout_seconds"
+        const val KEY_HIDE_IN_RECENTS = "hide_in_recents"
+        const val KEY_PASSWORD_LENGTH = "password_length"
+        const val KEY_PASSWORD_UPPER = "password_upper"
+        const val KEY_PASSWORD_LOWER = "password_lower"
+        const val KEY_PASSWORD_NUMBERS = "password_numbers"
+        const val KEY_PASSWORD_SYMBOLS = "password_symbols"
+        const val KEY_CUSTOM_CATEGORIES = "custom_categories"
+        const val KEY_CATEGORY_CONFIGURATION = "category_configuration_v1"
+    }
+}
