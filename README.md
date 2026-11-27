@@ -2,6 +2,10 @@
 
 NullVault is a local Android password manager for organizing service accounts in an encrypted, on-device vault. It is a personal portfolio project and has not received an independent security audit.
 
+## Download NullVault
+
+Android users can download the latest APK from [GitHub Releases](https://github.com/prabhu-mishra/NullVault/releases/latest) and install it on their device. Android may ask you to allow installation from your browser or file manager before the APK can be installed.
+
 ## Features
 
 - Create, edit, view, favorite, and delete account records.
@@ -15,27 +19,44 @@ NullVault is a local Android password manager for organizing service accounts in
 
 ## Screenshots
 
-### Overview
+<details>
+<summary>Overview</summary>
 
 ![NullVault Overview screen](screenshots/overView_Screen.png)
 
-### Account management
+</details>
+
+<details>
+<summary>All Items</summary>
 
 | All Items | All Items with accounts |
 | --- | --- |
 | ![All Items screen](screenshots/All_Items.png) | ![All Items with accounts](screenshots/All_ItemsInclude.png) |
 
+</details>
+
+<details>
+<summary>Create New Account</summary>
+
 ![Create a new account](screenshots/Create_New_Account.png)
 
-### Passphrase generator
+</details>
+
+<details>
+<summary>Passphrase Generator</summary>
 
 ![Passphrase Generator screen](screenshots/Passphrase_Generator.png)
 
-### Settings
+</details>
+
+<details>
+<summary>Settings</summary>
 
 | Settings | Settings, continued |
 | --- | --- |
 | ![Settings screen, first view](screenshots/Settings_1.png) | ![Settings screen, second view](screenshots/Settings_2.png) |
+
+</details>
 
 ## Technology
 
