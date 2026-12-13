@@ -2,6 +2,8 @@ package com.example.nullvault.navigation
 
 import android.app.Activity
 import android.content.Intent
+import android.os.Build
+import android.view.autofill.AutofillManager
 import android.provider.Settings as AndroidSettings
 import android.util.Log
 import androidx.activity.compose.BackHandler
@@ -162,6 +164,8 @@ fun AppNavigation(
     val biometricsEnrolled = remember(authActivity, deviceAuthRevision) {
         authActivity?.let(DeviceAuthentication::hasEnrolledBiometrics) == true
     }
+    // Re-read on every return to the app, e.g. after picking a service in system settings.
+    val autofillEnabled = remember(context, deviceAuthRevision) { isOurAutofillServiceEnabled(context) }
 
     // ---- Backup pickers -----------------------------------------------------------------------
     val exportBackupLauncher = rememberLauncherForActivityResult(
@@ -240,6 +244,7 @@ fun AppNavigation(
                     surface = surface,
                     biometricAvailable = biometricAvailable,
                     biometricsEnrolled = biometricsEnrolled,
+                    autofillEnabled = autofillEnabled,
                     onExportBackup = { passphrase ->
                         vm.setPendingExportPassphrase(passphrase)
                         try {
@@ -295,6 +300,7 @@ private fun VaultContent(
     surface: Color,
     biometricAvailable: Boolean,
     biometricsEnrolled: Boolean,
+    autofillEnabled: Boolean,
     onExportBackup: (CharArray) -> Unit,
     onPickRestoreBackup: () -> Unit,
     onImportCsv: () -> Unit,
@@ -396,6 +402,9 @@ private fun VaultContent(
                     onExportBackup = onExportBackup,
                     onPickRestoreBackup = onPickRestoreBackup,
                     onImportCsv = onImportCsv,
+                    autofillSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O,
+                    autofillEnabled = autofillEnabled,
+                    onSetupAutofill = { openAutofillSettings(context) },
                     onRestoreBackup = vm::readBackup,
                     onDismissRestoreBackup = { vm.restoreUri = null },
                     onThemeChange = onThemeChange,
@@ -550,6 +559,18 @@ private fun NavHostController.navigateToTab(route: String) {
         launchSingleTop = true
         restoreState = true
     }
+}
+
+private fun isOurAutofillServiceEnabled(context: android.content.Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+        runCatching { context.getSystemService(AutofillManager::class.java)?.hasEnabledAutofillServices() == true }.getOrDefault(false)
+
+private fun openAutofillSettings(context: android.content.Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    val request = Intent(AndroidSettings.ACTION_REQUEST_SET_AUTOFILL_SERVICE)
+        .setData(android.net.Uri.parse("package:${context.packageName}"))
+    runCatching { context.startActivity(request) }
+        .onFailure { runCatching { context.startActivity(Intent(AndroidSettings.ACTION_SETTINGS)) } }
 }
 
 private fun openDeviceSecuritySettings(context: android.content.Context) {

@@ -76,6 +76,9 @@ fun SettingsScreen(
     onExportBackup: (CharArray) -> Unit,
     onPickRestoreBackup: () -> Unit,
     onImportCsv: () -> Unit,
+    autofillSupported: Boolean,
+    autofillEnabled: Boolean,
+    onSetupAutofill: () -> Unit,
     onRestoreBackup: (Uri, CharArray) -> Unit,
     onDismissRestoreBackup: () -> Unit,
     modifier: Modifier = Modifier
@@ -168,6 +171,23 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+        item {
+            SettingsSection("⌨  Autofill") {
+                SettingRow(
+                    "Fill logins in other apps",
+                    when {
+                        !autofillSupported -> "Requires Android 8 or newer"
+                        autofillEnabled -> "On · NullVault asks you to authenticate before filling"
+                        else -> "Off · choose NullVault as your autofill service"
+                    }
+                )
+                if (autofillSupported) {
+                    OutlinedButton(onClick = onSetupAutofill, modifier = Modifier.padding(top = 8.dp)) {
+                        Text(if (autofillEnabled) "Change autofill service" else "Turn on autofill")
                     }
                 }
             }

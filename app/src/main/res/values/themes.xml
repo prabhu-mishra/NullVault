@@ -39,4 +39,12 @@
         <item name="windowSplashScreenAnimationDuration">0</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
+    <!-- Invisible host for the autofill authentication prompt. -->
+    <style name="Theme.NullVault.Transparent" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

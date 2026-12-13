@@ -8,4 +8,9 @@
     <string name="shortcut_search">Search vault</string>
     <string name="shortcut_add">Add item</string>
     <string name="shortcut_generate">Generate password</string>
+    <string name="autofill_service_label">NullVault</string>
+    <string name="autofill_unlock">Unlock NullVault to fill</string>
+    <string name="autofill_no_match">No saved login for %1$s</string>
+    <string name="autofill_vault_error">NullVault could not open the vault</string>
+    <string name="autofill_no_username">No username</string>
 </resources>
