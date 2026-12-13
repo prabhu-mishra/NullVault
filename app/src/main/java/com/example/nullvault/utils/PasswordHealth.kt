@@ -18,8 +18,11 @@ data class PasswordHealthReport(
     val strongCount: Int,
     val weakAccounts: List<PasswordHealthAccount>,
     val reusedGroups: List<ReusedPasswordGroup>,
-    val attentionAccounts: List<PasswordHealthAccount>
+    val attentionAccounts: List<PasswordHealthAccount>,
+    /** Passwords not changed for more than [PasswordHealthAnalyzer.OLD_PASSWORD_DAYS] days. */
+    val oldAccounts: List<PasswordHealthAccount> = emptyList()
 ) {
+    val oldCount: Int get() = oldAccounts.size
     val weakCount: Int get() = weakAccounts.size
     val reusedCount: Int get() = reusedGroups.sumOf { it.accounts.size }
     val overallStatus: String
@@ -49,7 +52,13 @@ object PasswordHealthAnalyzer {
         }
     }
 
-    fun analyze(accounts: List<Account>): PasswordHealthReport {
+    const val OLD_PASSWORD_DAYS = 365
+    private const val DAY_MILLIS = 24L * 60 * 60 * 1000
+
+    fun isOld(account: Account, now: Long = System.currentTimeMillis()): Boolean =
+        account.password.isNotEmpty() && now - account.passwordUpdatedAt > OLD_PASSWORD_DAYS * DAY_MILLIS
+
+    fun analyze(accounts: List<Account>, now: Long = System.currentTimeMillis()): PasswordHealthReport {
         val quality = accounts.associate { it.id to assess(it.password) }
         val weak = accounts.filter { quality.getValue(it.id).isWeak }
         val reusedGroups = accounts.asSequence()
@@ -70,11 +79,17 @@ object PasswordHealthAnalyzer {
         }
 
         val weakById = weak.associateBy { it.id }
+        val old = accounts.filter { isOld(it, now) }
+        val oldReason = { account: Account ->
+            "Password not changed for ${(now - account.passwordUpdatedAt) / DAY_MILLIS / 30} months"
+        }
+        val oldIds = old.map { it.id }.toSet()
         val attention = accounts.mapNotNull { account ->
             val weakResult = weakById[account.id]?.let { quality.getValue(it.id) }
             val reasons = buildList {
                 if (weakResult != null) addAll(weakResult.reasons)
                 reuseReasons[account.id]?.let(::add)
+                if (account.id in oldIds) add(oldReason(account))
             }
             if (reasons.isEmpty()) null else identity(account, reasons)
         }
@@ -84,7 +99,8 @@ object PasswordHealthAnalyzer {
             strongCount = accounts.count { !quality.getValue(it.id).isWeak },
             weakAccounts = weak.map { identity(it, quality.getValue(it.id).reasons) },
             reusedGroups = reusedGroups,
-            attentionAccounts = attention
+            attentionAccounts = attention,
+            oldAccounts = old.map { identity(it, listOf(oldReason(it))) }
         )
     }
 

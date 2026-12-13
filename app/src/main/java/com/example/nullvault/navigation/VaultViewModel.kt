@@ -17,6 +17,7 @@ import com.example.nullvault.data.model.AccountFilters
 import com.example.nullvault.data.model.AiUsageTracker
 import com.example.nullvault.data.model.AutoLockPolicy
 import com.example.nullvault.data.model.CategoryManagement
+import com.example.nullvault.data.model.PasswordHistory
 import com.example.nullvault.data.model.VaultBackupData
 import com.example.nullvault.data.repository.AccountRepository
 import com.example.nullvault.data.repository.ThemeMode
@@ -198,9 +199,11 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun account(id: Long): Account? = accounts.firstOrNull { it.id == id }
 
+    /** Saves a form edit; password history and change time are derived from the stored record. */
     fun saveAccount(account: Account, onSaved: () -> Unit = {}) {
-        val exists = accounts.any { it.id == account.id }
-        updateAccounts(if (exists) accounts.map { if (it.id == account.id) account else it } else accounts + account, onSaved)
+        val existing = account(account.id)
+        val prepared = PasswordHistory.applyEdit(existing, account)
+        updateAccounts(if (existing != null) accounts.map { if (it.id == account.id) prepared else it } else accounts + prepared, onSaved)
     }
 
     fun replaceAccount(updated: Account) = updateAccounts(accounts.map { if (it.id == updated.id) updated else it })

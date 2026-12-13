@@ -106,6 +106,12 @@ fun OverviewScreen(
                 }
             }
         }
+        if (health.oldAccounts.isNotEmpty()) {
+            item { SectionHeading("Not changed in over a year · ${health.oldCount}") }
+            items(health.oldAccounts, key = { "health-old-${it.id}" }) { item ->
+                HealthAccountRow(item, onOpen = { accountsById[item.id]?.let(onOpenAccount) }, onEdit = { onEditAccount(item.id) })
+            }
+        }
         if (health.attentionAccounts.isNotEmpty()) {
             item { SectionHeading("Accounts needing attention · ${health.attentionAccounts.size} unique") }
             items(health.attentionAccounts, key = { "health-attention-${it.id}" }) { item ->
@@ -176,6 +182,7 @@ private fun PasswordHealthCard(report: PasswordHealthReport) {
                 HealthMetric("STRONG", report.strongCount, Modifier.weight(1f))
                 HealthMetric("NEEDS WORK", report.weakCount, Modifier.weight(1f))
                 HealthMetric("REUSED", report.reusedCount, Modifier.weight(1f))
+                HealthMetric("OLD", report.oldCount, Modifier.weight(1f))
             }
             if (report.totalChecked == 0) Text("Add accounts to check password strength and reuse on this device.", color = VaultMuted, fontSize = 13.sp)
             Text("Local estimates do not prove an account is secure or check for leaked passwords.", color = VaultMuted, fontSize = 11.sp)

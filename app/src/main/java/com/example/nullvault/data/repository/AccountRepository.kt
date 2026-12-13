@@ -7,6 +7,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import com.example.nullvault.data.model.Account
 import com.example.nullvault.data.model.AiServiceTags
+import com.example.nullvault.data.model.PasswordHistoryEntry
 import com.example.nullvault.data.model.VaultBackupData
 import com.example.nullvault.utils.EncryptedBackup
 import org.json.JSONArray
@@ -238,7 +239,13 @@ class AccountRepository(
                 aiResetDay = if (item.isNull("aiResetDay")) null else item.optInt("aiResetDay").takeIf { it in 1..31 },
                 aiNextResetAtMillis = if (item.isNull("aiNextResetAtMillis")) null else item.optLong("aiNextResetAtMillis"),
                 aiLimitReached = item.optBoolean("aiLimitReached", false),
-                totpSecret = item.optString("totpSecret")
+                totpSecret = item.optString("totpSecret"),
+                passwordUpdatedAt = item.optLong("passwordUpdatedAt", createdAt),
+                passwordHistory = item.optJSONArray("passwordHistory")?.let { history ->
+                    (0 until history.length()).mapNotNull { history.optJSONObject(it) }.map { entry ->
+                        PasswordHistoryEntry(entry.getString("password"), entry.optLong("replacedAt", 0L))
+                    }
+                }.orEmpty()
             )
         }
     }
@@ -265,6 +272,12 @@ class AccountRepository(
                     .put("aiNextResetAtMillis", account.aiNextResetAtMillis ?: JSONObject.NULL)
                     .put("aiLimitReached", account.aiLimitReached)
                     .put("totpSecret", account.totpSecret)
+                    .put("passwordUpdatedAt", account.passwordUpdatedAt)
+                    .put("passwordHistory", JSONArray().apply {
+                        account.passwordHistory.forEach { entry ->
+                            put(JSONObject().put("password", entry.password).put("replacedAt", entry.replacedAt))
+                        }
+                    })
             )
         }
     }.toString()

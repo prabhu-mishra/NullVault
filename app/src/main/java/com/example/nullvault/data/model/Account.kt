@@ -23,5 +23,31 @@ data class Account(
     val aiNextResetAtMillis: Long? = null,
     val aiLimitReached: Boolean = false,
     /** Optional 2FA setup: a Base32 key or an otpauth://totp link, stored as entered. */
-    val totpSecret: String = ""
+    val totpSecret: String = "",
+    /** When the password last changed; separate from [updatedAt], which any edit or favorite toggle bumps. */
+    val passwordUpdatedAt: Long = createdAt,
+    /** Previous passwords, newest first, at most [PasswordHistory.MAX_ENTRIES]. */
+    val passwordHistory: List<PasswordHistoryEntry> = emptyList()
 )
+
+data class PasswordHistoryEntry(val password: String, val replacedAt: Long)
+
+object PasswordHistory {
+    const val MAX_ENTRIES = 10
+
+    /**
+     * Carries history and password-change time from [existing] into the edited [edited] record.
+     * A changed password pushes the old one onto the history.
+     */
+    fun applyEdit(existing: Account?, edited: Account, now: Long = System.currentTimeMillis()): Account {
+        if (existing == null) return edited.copy(passwordUpdatedAt = now, passwordHistory = emptyList())
+        if (existing.password == edited.password) {
+            return edited.copy(passwordUpdatedAt = existing.passwordUpdatedAt, passwordHistory = existing.passwordHistory)
+        }
+        val history = (listOfNotNull(existing.password.takeIf(String::isNotEmpty)?.let { PasswordHistoryEntry(it, now) }) +
+            existing.passwordHistory)
+            .filterNot { it.password == edited.password }
+            .take(MAX_ENTRIES)
+        return edited.copy(passwordUpdatedAt = now, passwordHistory = history)
+    }
+}

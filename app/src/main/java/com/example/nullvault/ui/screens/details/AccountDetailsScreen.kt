@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nullvault.data.model.Account
 import com.example.nullvault.data.model.AiUsageTracker
+import com.example.nullvault.data.model.PasswordHistoryEntry
 import com.example.nullvault.ui.components.ServiceIcon
 import com.example.nullvault.ui.components.VaultCard
 import com.example.nullvault.ui.theme.VaultMuted
@@ -73,6 +74,7 @@ fun AccountDetailsScreen(
     onCopy: (label: String, value: String) -> Unit,
     onCopyPassword: (String) -> Unit,
     onCopyTotp: (String) -> Unit,
+    onClearPasswordHistory: () -> Unit,
     onUpdateTracker: (Account) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -156,6 +158,10 @@ fun AccountDetailsScreen(
 
         TotpCard(account.totpSecret, onCopyTotp)
 
+        if (account.passwordHistory.isNotEmpty()) {
+            PasswordHistoryCard(account.passwordHistory, onCopyPassword, onClearPasswordHistory)
+        }
+
         if (account.aiServiceTags.isNotEmpty()) {
             VaultCard(Modifier.fillMaxWidth()) {
                 Text("AI SERVICE TRACKER", fontSize = 11.sp, letterSpacing = 1.2.sp, color = VaultRed, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
@@ -233,6 +239,56 @@ fun AccountDetailsScreen(
             }) { Text("Open Website", color = VaultRed) }
         }
     }
+}
+
+@Composable
+private fun PasswordHistoryCard(
+    history: List<PasswordHistoryEntry>,
+    onCopy: (String) -> Unit,
+    onClear: () -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var revealed by remember { mutableStateOf(setOf<Int>()) }
+    var confirmClear by remember { mutableStateOf(false) }
+    VaultCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
+            Text("PASSWORD HISTORY · ${history.size}", Modifier.weight(1f), fontSize = 11.sp, letterSpacing = 1.2.sp, color = VaultRed, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
+            Text(if (expanded) "−" else "+", color = VaultRed, fontSize = 18.sp)
+        }
+        if (expanded) {
+            history.forEachIndexed { index, entry ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(vertical = 9.dp)) {
+                        Text(
+                            if (index in revealed) entry.password else "••••••••••",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 15.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            "Replaced ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entry.replacedAt))}",
+                            fontSize = 11.sp,
+                            color = VaultMuted
+                        )
+                    }
+                    TextButton(onClick = { revealed = if (index in revealed) revealed - index else revealed + index }) {
+                        Text(if (index in revealed) "HIDE" else "SHOW", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = VaultRed)
+                    }
+                    CopyIconButton("Copy old password") { onCopy(entry.password) }
+                }
+            }
+            TextButton(onClick = { confirmClear = true }) { Text("Clear history", color = VaultMuted) }
+        }
+    }
+    if (confirmClear) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirmClear = false },
+        title = { Text("Clear password history?") },
+        text = { Text("The ${history.size} previous passwords will be removed. The current password is not changed.") },
+        confirmButton = { TextButton(onClick = { confirmClear = false; onClear() }) { Text("Clear", color = VaultRed) } },
+        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } }
+    )
 }
 
 @Composable

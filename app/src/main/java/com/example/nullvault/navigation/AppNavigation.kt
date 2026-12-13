@@ -410,6 +410,7 @@ private fun VaultContent(
                     onCopy = { label, value -> copyToClipboard(context, value, label) },
                     onCopyPassword = copyPassword,
                     onCopyTotp = { copyPasswordToClipboard(context, it, vm.clipboardCleanupEnabled, vm.clipboardTimeoutSeconds, "Code") },
+                    onClearPasswordHistory = { vm.replaceAccount(account.copy(passwordHistory = emptyList())) },
                     onUpdateTracker = vm::replaceAccount
                 )
                 if (confirmDelete) AlertDialog(

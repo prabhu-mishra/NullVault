@@ -121,7 +121,7 @@ class AccountFeaturesTest {
             accounts[0].copy(password = "password1"),
             accounts[1].copy(password = "orchid meadow river stone"),
             accounts[2].copy(password = "t".repeat(24))
-        ))
+        ), now = RECENT)
         assertEquals(3, report.totalChecked)
         assertEquals(2, report.weakCount)
         assertEquals(1, report.strongCount)
@@ -136,7 +136,7 @@ class AccountFeaturesTest {
             accounts[1].copy(password = "password1"),
             accounts[2].copy(password = "Violet-Compass-42!River")
         )
-        val initial = PasswordHealthAnalyzer.analyze(current)
+        val initial = PasswordHealthAnalyzer.analyze(current, now = RECENT)
         assertEquals(2, initial.weakCount)
         assertEquals(2, initial.reusedCount)
         assertEquals(2, initial.attentionAccounts.size)
@@ -203,4 +203,9 @@ class AccountFeaturesTest {
         assertEquals(ServiceIconKind.GenericWebsite, resolveServiceIconKind("Unrelated", "https://notinstagram.example"))
     }
 
+
+    private companion object {
+        /** Shortly after the fixtures' creation times, so the age check does not flag them. */
+        const val RECENT = 1_000L
+    }
 }
