@@ -167,6 +167,10 @@ fun AppNavigation(vm: VaultViewModel = viewModel()) {
         ActivityResultContracts.OpenDocument(),
         vm::onRestoreDocumentPicked
     )
+    val importCsvLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+        vm::onImportDocumentPicked
+    )
 
     // ---- Theme --------------------------------------------------------------------------------
     val darkTheme = when (vm.themeMode) {
@@ -247,6 +251,13 @@ fun AppNavigation(vm: VaultViewModel = viewModel()) {
                             vm.backupError = "Could not open the system file picker."
                         }
                     },
+                    onImportCsv = {
+                        try {
+                            importCsvLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "application/csv", "text/plain", "*/*"))
+                        } catch (error: Exception) {
+                            vm.importError = "Could not open the system file picker."
+                        }
+                    },
                     onEnableBiometric = {
                         authActivity?.let { activity ->
                             DeviceAuthentication.authenticate(
@@ -277,6 +288,7 @@ private fun VaultContent(
     biometricsEnrolled: Boolean,
     onExportBackup: (CharArray) -> Unit,
     onPickRestoreBackup: () -> Unit,
+    onImportCsv: () -> Unit,
     onEnableBiometric: () -> Unit,
     onThemeChange: (ThemeMode) -> Unit
 ) {
@@ -358,6 +370,7 @@ private fun VaultContent(
                     restoreUri = vm.restoreUri,
                     onExportBackup = onExportBackup,
                     onPickRestoreBackup = onPickRestoreBackup,
+                    onImportCsv = onImportCsv,
                     onRestoreBackup = vm::readBackup,
                     onDismissRestoreBackup = { vm.restoreUri = null },
                     onThemeChange = onThemeChange,
@@ -455,6 +468,43 @@ private fun VaultDialogs(vm: VaultViewModel, onRestored: () -> Unit) {
             title = { Text("Backup not completed") },
             text = { Text(error) },
             confirmButton = { TextButton(onClick = { vm.backupError = null }) { Text("OK") } }
+        )
+    }
+    if (vm.importWorking) AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Reading file") },
+        text = { Text("NullVault is reading the selected CSV export.") },
+        confirmButton = {}
+    )
+    vm.importError?.let { error ->
+        AlertDialog(
+            onDismissRequest = { vm.importError = null },
+            title = { Text("Import not completed") },
+            text = { Text(error) },
+            confirmButton = { TextButton(onClick = { vm.importError = null }) { Text("OK") } }
+        )
+    }
+    vm.importPreview?.let { result ->
+        val byType = result.items.groupingBy { it.itemType }.eachCount()
+        val skipped = buildList {
+            if (result.duplicatesSkipped > 0) add("${result.duplicatesSkipped} already in your vault")
+            if (result.unsupportedSkipped > 0) add("${result.unsupportedSkipped} unsupported (e.g. cards or identities)")
+            if (result.emptySkipped > 0) add("${result.emptySkipped} empty")
+        }
+        AlertDialog(
+            onDismissRequest = { vm.importPreview = null },
+            title = { Text("Import ${result.items.size} items?") },
+            text = {
+                Text(
+                    "From a ${result.sourceName} export: " +
+                        byType.entries.joinToString(", ") { (type, count) -> "$count ${if (count == 1) type.label.lowercase() else type.pluralLabel.lowercase()}" } +
+                        "." +
+                        (if (skipped.isNotEmpty()) "\nSkipped: ${skipped.joinToString(", ")}." else "") +
+                        "\n\nItems are added to your vault; nothing is replaced. Afterwards, delete the CSV file: it holds your passwords unencrypted."
+                )
+            },
+            confirmButton = { TextButton(onClick = { vm.confirmImport(result) }) { Text("Import") } },
+            dismissButton = { TextButton(onClick = { vm.importPreview = null }) { Text("Cancel") } }
         )
     }
     vm.restorePreview?.let { backup ->

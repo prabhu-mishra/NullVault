@@ -17,6 +17,9 @@ import com.example.nullvault.data.model.AccountFilters
 import com.example.nullvault.data.model.AiUsageTracker
 import com.example.nullvault.data.model.AutoLockPolicy
 import com.example.nullvault.data.model.CategoryManagement
+import com.example.nullvault.data.model.CsvImportException
+import com.example.nullvault.data.model.CsvImportResult
+import com.example.nullvault.data.model.CsvImporter
 import com.example.nullvault.data.model.PasswordHistory
 import com.example.nullvault.data.model.VaultBackupData
 import com.example.nullvault.data.repository.AccountRepository
@@ -94,6 +97,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     var backupWorking by mutableStateOf(false)
         private set
     private var pendingExportPassphrase: CharArray? = null
+
+    // ---- CSV import --------------------------------------------------------------------------
+
+    var importPreview by mutableStateOf<CsvImportResult?>(null)
+    var importError by mutableStateOf<String?>(null)
+    var importWorking by mutableStateOf(false)
+        private set
 
     /** Locks the vault when another component (e.g. the Quick Settings tile) requests it. */
     private val manualLockListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -240,6 +250,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         accountFilters = AccountFilters()
         restorePreview = null
         restoreUri = null
+        importPreview = null
+        importError = null
         loadError = null
         backupError = null
         pendingExportPassphrase?.fill('\u0000')
@@ -438,6 +450,41 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun onImportDocumentPicked(uri: Uri?) {
+        if (uri == null || locked) return
+        val snapshot = accounts
+        val knownCategories = categories
+        importWorking = true
+        viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    val text = String(readDocument(uri, MAX_IMPORT_SIZE_BYTES), Charsets.UTF_8)
+                    CsvImporter.import(text, snapshot, knownCategories)
+                }
+                if (result.items.isEmpty()) {
+                    importError = "No new items were found in this file." +
+                        (if (result.duplicatesSkipped > 0) " ${result.duplicatesSkipped} were already in your vault." else "")
+                } else if (!locked) {
+                    importPreview = result
+                }
+            } catch (error: CsvImportException) {
+                importError = error.message
+            } catch (error: Exception) {
+                Log.e(BACKUP_LOG_TAG, "CSV import failed (${error.javaClass.simpleName})")
+                importError = error.message ?: "The file could not be read."
+            } finally {
+                importWorking = false
+            }
+        }
+    }
+
+    fun confirmImport(result: CsvImportResult) {
+        importPreview = null
+        addAccounts(result.items) {
+            android.widget.Toast.makeText(getApplication(), "Imported ${result.items.size} items", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
     /** Reads a picked document on the IO dispatcher, refusing anything over [maxBytes]. */
     internal fun readDocument(uri: Uri, maxBytes: Int): ByteArray {
         val input = getApplication<Application>().contentResolver.openInputStream(uri)
@@ -471,6 +518,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         const val MAX_BACKUP_SIZE_BYTES = 16 * 1024 * 1024
+        const val MAX_IMPORT_SIZE_BYTES = 8 * 1024 * 1024
         const val BACKUP_LOG_TAG = "NullVaultBackup"
     }
 }

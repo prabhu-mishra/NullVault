@@ -75,6 +75,7 @@ fun SettingsScreen(
     restoreUri: Uri?,
     onExportBackup: (CharArray) -> Unit,
     onPickRestoreBackup: () -> Unit,
+    onImportCsv: () -> Unit,
     onRestoreBackup: (Uri, CharArray) -> Unit,
     onDismissRestoreBackup: () -> Unit,
     modifier: Modifier = Modifier
@@ -253,6 +254,9 @@ fun SettingsScreen(
                     OutlinedButton(onClick = { backupPassphrase = ""; backupPassphraseError = null; exportDialogOpen = true }) { Text("Create backup") }
                     OutlinedButton(onClick = onPickRestoreBackup) { Text("Restore backup") }
                 }
+                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
+                SettingRow("Import from another app", "CSV exports from Chrome, Firefox, Bitwarden, KeePass, 1Password or LastPass")
+                OutlinedButton(onClick = onImportCsv, modifier = Modifier.padding(top = 8.dp)) { Text("Import CSV") }
                 HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
                 Button(onClick = { resetConfirmation = true }) { Text("Reset vault") }
                 Text("NullVault Android · v${BuildConfig.VERSION_NAME} · Local account manager", color = VaultMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
