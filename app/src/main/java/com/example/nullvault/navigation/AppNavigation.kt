@@ -61,6 +61,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.nullvault.AppShortcuts
 import com.example.nullvault.MainActivity
 import com.example.nullvault.data.model.ItemType
 import com.example.nullvault.data.repository.ThemeMode
@@ -112,7 +113,11 @@ private val tabs = listOf(
 )
 
 @Composable
-fun AppNavigation(vm: VaultViewModel = viewModel()) {
+fun AppNavigation(
+    pendingShortcut: String? = null,
+    onShortcutHandled: () -> Unit = {},
+    vm: VaultViewModel = viewModel()
+) {
     val context = LocalContext.current
     val authActivity = context as? FragmentActivity
     val mainActivity = authActivity as? MainActivity
@@ -229,6 +234,8 @@ fun AppNavigation(vm: VaultViewModel = viewModel()) {
                 vm.loadError != null && vm.accounts.isEmpty() -> StartupErrorScreen(vm.loadError.orEmpty(), onRetry = vm::retryLoad)
                 else -> VaultContent(
                     vm = vm,
+                    pendingShortcut = pendingShortcut,
+                    onShortcutHandled = onShortcutHandled,
                     background = background,
                     surface = surface,
                     biometricAvailable = biometricAvailable,
@@ -282,6 +289,8 @@ fun AppNavigation(vm: VaultViewModel = viewModel()) {
 @Composable
 private fun VaultContent(
     vm: VaultViewModel,
+    pendingShortcut: String?,
+    onShortcutHandled: () -> Unit,
     background: Color,
     surface: Color,
     biometricAvailable: Boolean,
@@ -297,6 +306,21 @@ private fun VaultContent(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val copyPassword: (String) -> Unit = { copyPasswordToClipboard(context, it, vm.clipboardCleanupEnabled, vm.clipboardTimeoutSeconds) }
+    var searchFocusRequest by rememberSaveable { mutableIntStateOf(0) }
+
+    // Launcher shortcuts run here, so they only act on an unlocked vault.
+    LaunchedEffect(pendingShortcut) {
+        when (pendingShortcut) {
+            AppShortcuts.ACTION_SEARCH -> {
+                navController.navigateToTab(Routes.ITEMS)
+                searchFocusRequest++
+            }
+            AppShortcuts.ACTION_ADD_ITEM -> navController.navigate(Routes.form())
+            AppShortcuts.ACTION_GENERATE -> navController.navigate(Routes.form(generator = true))
+            else -> return@LaunchedEffect
+        }
+        onShortcutHandled()
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -351,7 +375,8 @@ private fun VaultContent(
                     categories = vm.categories,
                     onAddAccount = { navController.navigate(Routes.form()) },
                     onOpenAccount = { navController.navigate(Routes.details(it.id)) },
-                    onToggleFavorite = { vm.toggleFavorite(it.id) }
+                    onToggleFavorite = { vm.toggleFavorite(it.id) },
+                    focusSearchRequest = searchFocusRequest
                 )
             }
             composable(Routes.SETTINGS) {

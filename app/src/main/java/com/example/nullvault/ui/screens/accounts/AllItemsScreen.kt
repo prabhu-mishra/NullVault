@@ -38,6 +38,9 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,8 +71,14 @@ fun AllItemsScreen(
     onAddAccount: () -> Unit,
     onOpenAccount: (Account) -> Unit,
     onToggleFavorite: (Account) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Increment to move focus to the search field (used by the "Search vault" shortcut). */
+    focusSearchRequest: Int = 0
 ) {
+    val searchFocus = remember { FocusRequester() }
+    LaunchedEffect(focusSearchRequest) {
+        if (focusSearchRequest > 0) runCatching { searchFocus.requestFocus() }
+    }
     val filtered = remember(accounts, filters) { filterAndSortAccounts(accounts, filters) }
     var sortMenuExpanded by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -80,7 +89,7 @@ fun AllItemsScreen(
         OutlinedTextField(
             value = filters.query,
             onValueChange = { onFiltersChange(filters.copy(query = it)) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
             placeholder = { Text("Search items, usernames…", color = VaultMuted) },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),

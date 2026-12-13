@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">NullVault</string>
+    <string name="tile_lock_label">Lock NullVault</string>
+    <string name="tile_locked">Locked</string>
+    <string name="tile_tap_to_lock">Tap to lock</string>
+    <string name="tile_lock_description">Lock NullVault now</string>
+    <string name="tile_locked_description">NullVault is locked</string>
+    <string name="shortcut_search">Search vault</string>
+    <string name="shortcut_add">Add item</string>
+    <string name="shortcut_generate">Generate password</string>
 </resources>

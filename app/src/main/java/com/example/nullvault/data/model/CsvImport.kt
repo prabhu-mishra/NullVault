@@ -34,7 +34,7 @@ object CsvImporter {
         categories: List<String>,
         now: Long = System.currentTimeMillis()
     ): CsvImportResult {
-        val rows = parseCsv(text.removePrefix("﻿")).filter { row -> row.any(String::isNotBlank) }
+        val rows = parseCsv(text.removePrefix("\uFEFF")).filter { row -> row.any(String::isNotBlank) }
         if (rows.isEmpty()) throw CsvImportException("The file is empty.")
         val header = rows.first().map { it.trim().lowercase() }
         fun column(names: List<String>) = names.firstNotNullOfOrNull { name -> header.indexOf(name).takeIf { it >= 0 } }

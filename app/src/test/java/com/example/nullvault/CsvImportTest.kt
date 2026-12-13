@@ -23,7 +23,7 @@ class CsvImportTest {
     @Test
     fun importsChromeExport() {
         val result = import(
-            "﻿name,url,username,password,note\n" +
+            "\uFEFFname,url,username,password,note\n" +
                 "github.com,https://github.com/login,octo,\"p@ss,word\",work account\n" +
                 "Example,https://example.com,,only-password,\n"
         )

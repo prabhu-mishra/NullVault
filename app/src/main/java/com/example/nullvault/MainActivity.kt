@@ -1,6 +1,10 @@
 package com.example.nullvault
 
 import android.app.UiModeManager
+import android.content.Intent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import android.os.Build
 import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
@@ -13,6 +17,9 @@ import com.example.nullvault.data.repository.VaultSettingsRepository
 import com.example.nullvault.navigation.AppNavigation
 
 class MainActivity : FragmentActivity() {
+    /** Launcher shortcut waiting to run; handled once the vault is unlocked. */
+    private var pendingShortcut by mutableStateOf<String?>(null)
+
     internal var shouldShowStartupSplash: Boolean = false
         private set
 
@@ -47,6 +54,23 @@ class MainActivity : FragmentActivity() {
             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
         enableEdgeToEdge()
-        setContent { AppNavigation() }
+        if (savedInstanceState == null) takeShortcut(intent)
+        AppShortcuts.publish(applicationContext)
+        setContent {
+            AppNavigation(
+                pendingShortcut = pendingShortcut,
+                onShortcutHandled = { pendingShortcut = null }
+            )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeShortcut(intent)
+    }
+
+    private fun takeShortcut(intent: Intent?) {
+        val action = intent?.action
+        if (AppShortcuts.isShortcutAction(action)) pendingShortcut = action
     }
 }
