@@ -73,7 +73,7 @@ fun OverviewScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 88.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { NullVaultWordmark(onLockVault = onLockVault) }
         item {
@@ -128,11 +128,15 @@ fun OverviewScreen(
             }
         }
         item {
-            OutlinedButton(onClick = onOpenItems, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp)) {
-                Text("Browse vault")
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = onOpenItems, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp)) {
+                    Text("Browse vault", maxLines = 1)
+                }
+                OutlinedButton(onClick = onGeneratePassword, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp)) {
+                    Text("Generator  ↗", color = VaultRed, maxLines = 1)
+                }
             }
         }
-        item { TextButton(onClick = onGeneratePassword) { Text("Password generator  ↗", color = VaultRed) } }
         item { SectionHeading("Recently added", "See all →", onOpenItems) }
         if (accounts.isEmpty()) item { EmptyState("No accounts yet", "Add an account to start your local vault.") }
         else items(recentlyAdded, key = { "recent-${it.id}" }) { account ->

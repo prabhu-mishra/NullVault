@@ -97,7 +97,7 @@ fun EmptyState(title: String, message: String) {
 fun MetricCard(label: String, value: String, caption: String, modifier: Modifier = Modifier) {
     VaultCard(modifier) {
         Text(label, fontSize = 11.sp, color = VaultRed, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
-        Text(value, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 5.dp))
+        Text(value, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 2.dp))
         Text(caption, fontSize = 12.sp, color = VaultMuted)
     }
 }

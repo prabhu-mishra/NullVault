@@ -40,10 +40,8 @@ fun AccountCard(
         label = "favorite-scale-${account.id}"
     )
     VaultCard(modifier.clickable(onClick = onClick)) {
-        Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        // VaultCard already pads its content; no extra padding here.
+        Row(verticalAlignment = Alignment.CenterVertically) {
             ServiceIcon(account.service, account.url)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -55,24 +53,24 @@ fun AccountCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                val subtitle = when (account.itemType) {
+                    ItemType.Login -> listOf(account.nickname, account.username).filter(String::isNotBlank).joinToString(" · ")
+                    ItemType.Card -> listOfNotNull(
+                        "Card",
+                        CardNumbers.lastFour(account.cardNumber).takeIf(String::isNotEmpty)?.let { "•••• $it" },
+                        account.nickname.takeIf(String::isNotBlank)
+                    ).joinToString(" · ")
+                    ItemType.Wifi -> listOfNotNull("Wi-Fi network", account.nickname.takeIf(String::isNotBlank)).joinToString(" · ")
+                    ItemType.Note -> listOfNotNull("Secure note", account.nickname.takeIf(String::isNotBlank)).joinToString(" · ")
+                }
                 Text(
-                    when (account.itemType) {
-                        ItemType.Login -> if (account.nickname.isNotBlank()) "${account.nickname} · ${account.username}"
-                            else account.username.ifBlank { account.category }
-                        ItemType.Card -> listOfNotNull(
-                            "Card",
-                            CardNumbers.lastFour(account.cardNumber).takeIf(String::isNotEmpty)?.let { "•••• $it" },
-                            account.nickname.takeIf(String::isNotBlank)
-                        ).joinToString(" · ")
-                        ItemType.Wifi -> listOfNotNull("Wi-Fi network", account.nickname.takeIf(String::isNotBlank)).joinToString(" · ")
-                        ItemType.Note -> listOfNotNull("Secure note", account.nickname.takeIf(String::isNotBlank)).joinToString(" · ")
-                    },
+                    // One line for subtitle and category keeps list rows short.
+                    listOf(subtitle, "#${account.category}").filter(String::isNotBlank).joinToString("  ·  "),
                     fontSize = 12.sp,
                     color = VaultMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text("#${account.category}", fontSize = 11.sp, color = VaultMuted, modifier = Modifier.padding(top = 5.dp))
             }
             if (onFavorite != null) {
                 TextButton(onClick = onFavorite) {
