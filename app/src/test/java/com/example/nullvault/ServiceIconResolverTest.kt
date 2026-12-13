@@ -176,14 +176,15 @@ class ServiceIconResolverTest {
             Triple("PUBG Mobile", "", R.drawable.service_logo_pubg_mobile_collected),
             Triple("Codex CLI", "", R.drawable.service_logo_codex_collected),
             Triple("CoC", "", R.drawable.service_logo_clash_of_clans_collected),
-            Triple("Discord", "", R.drawable.service_logo_discord_collected),
+            Triple("Discord", "", R.drawable.service_logo_discord),
             Triple("Canva", "", R.drawable.service_logo_canva_collected),
             Triple("Pokémon GO", "", R.drawable.service_logo_pokemon_go_collected),
             Triple("X / Twitter", "", R.drawable.service_logo_x_twitter_collected),
             Triple("Steam", "", R.drawable.service_logo_steam),
             Triple("Roblox", "", R.drawable.service_logo_roblox),
             Triple("Telegram", "", R.drawable.service_logo_telegram),
-            Triple("Lords Mobile", "", R.drawable.service_logo_lords_mobile),
+            Triple("Epic Games", "", R.drawable.service_logo_epic_games),
+            Triple("PlayStation", "", R.drawable.service_logo_playstation),
             Triple("", "https://search.google.com", R.drawable.service_logo_google_search_collected),
             Triple("", "https://gemini.google.com", R.drawable.service_logo_gemini_collected),
             Triple("", "https://www.openai.com/codex", R.drawable.service_logo_codex_collected)
@@ -192,6 +193,14 @@ class ServiceIconResolverTest {
         cases.forEach { (service, url, expectedDrawable) ->
             val kind = resolveServiceIconKind(service, url)
             assertEquals("$service $url", expectedDrawable, serviceIconLogoResource(kind))
+        }
+    }
+
+    @Test
+    fun servicesWithoutAFreeLogoUseBrandInitialsInsteadOfADrawing() {
+        listOf("Lords Mobile", "Subway Surfers", "Xbox", "Nintendo", "Minecraft").forEach { service ->
+            val kind = resolveServiceIconKind(service, "")
+            assertEquals(service, null, serviceIconLogoResource(kind))
         }
     }
 

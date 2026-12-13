@@ -34,6 +34,14 @@ the app in contexts where brand-asset permission is required.
 | `service_logo_codex.xml` | [TheSVG Codex vector](https://github.com/glincker/thesvg/blob/main/public/icons/codex/default.svg), MIT repository license; official-compatible cloud/terminal mark | [OpenAI design guidelines](https://openai.com/brand/) |
 | `service_logo_claude.xml` | [Simple Icons Claude SVG](https://github.com/simple-icons/simple-icons/blob/16.38.1/icons/claude.svg) | [Claude](https://claude.ai) |
 | `service_logo_claude_code.xml` | [Simple Icons Claude Code SVG](https://github.com/simple-icons/simple-icons/blob/16.38.1/icons/claudecode.svg) | [Claude Code](https://code.claude.com/docs/en/legal-and-compliance) |
+| `service_logo_telegram.xml` | [Telegram SVG](https://github.com/simple-icons/simple-icons/blob/16.38.1/icons/telegram.svg) | Telegram brand owner ([trademark notes](https://telegram.org/tour/screenshots)) |
+| `service_logo_ea.xml` | [EA SVG](https://github.com/simple-icons/simple-icons/blob/16.38.1/icons/ea.svg) | EA brand owner ([trademark notes](https://www.ea.com/legal)) |
+| `service_logo_epic_games.xml` | [Epic Games SVG](https://github.com/simple-icons/simple-icons/blob/16.38.1/icons/epicgames.svg) | Epic Games brand owner ([trademark notes](https://www.epicgames.com/site/en-US/brand-guidelines)) |
+| `service_logo_riot_games.xml` | [Riot Games SVG](https://github.com/simple-icons/simple-icons/blob/16.38.1/icons/riotgames.svg) | Riot Games brand owner ([trademark notes](https://www.riotgames.com/en/legal)) |
+| `service_logo_playstation.xml` | [PlayStation SVG](https://github.com/simple-icons/simple-icons/blob/16.38.1/icons/playstation.svg) | PlayStation brand owner ([trademark notes](https://www.playstation.com/en-us/legal/copyright-and-trademark-notice/)) |
+| `service_logo_roblox.xml` | [Roblox SVG](https://github.com/simple-icons/simple-icons/blob/16.38.1/icons/roblox.svg) | Roblox brand owner ([trademark notes](https://en.help.roblox.com/hc/en-us/articles/115001708126)) |
+| `service_logo_ubisoft.xml` | [Ubisoft SVG](https://github.com/simple-icons/simple-icons/blob/16.38.1/icons/ubisoft.svg) | Ubisoft brand owner ([trademark notes](https://legal.ubi.com/)) |
+| `service_logo_kick.xml` | [Kick SVG](https://github.com/simple-icons/simple-icons/blob/16.38.1/icons/kick.svg) | Kick brand owner ([trademark notes](https://kick.com/brand)) |
 
 The Claude Code documentation says use of Anthropic/Claude Code logos beyond its
 stated cases requires written permission. That permission is not part of this
@@ -48,11 +56,17 @@ asset could not be fetched in this restricted build environment. Replace this
 drawable with Google's approved current asset before a release that must follow
 the latest Google brand guidance.
 
-## Existing fallback marks
+## Brand-initial tiles and fallback marks
 
-Monograms remain for Microsoft, PlayStation, Xbox, Amazon, LinkedIn, and
-Telegram. Generic Gaming, Generic Website, and unknown services continue to
-use their existing local symbols/fallback.
+Xbox, Nintendo, Minecraft, Lords Mobile, and Subway Surfers have no logo in the
+pinned Simple Icons release, so they show bold initials on the brand colour
+instead of a drawn imitation of their logo. Microsoft, Amazon, and LinkedIn keep
+their monogram fallback. Generic Gaming, Generic Website, and unknown services
+continue to use their existing local symbols/fallback.
+
+The `*_collected.png` rasters are stored at 176 px, which is the 44dp tile at
+xxxhdpi. App-icon artwork (Clash of Clans, Pokémon GO, PUBG Mobile/BGMI, Canva)
+fills the whole tile.
 
 The resolver now maps OpenAI, Codex, ChatGPT, Claude, and Claude Code to
 separate service kinds. The OpenAI and ChatGPT services share the OpenAI knot,

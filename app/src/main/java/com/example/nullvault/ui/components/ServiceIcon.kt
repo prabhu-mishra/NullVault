@@ -3,6 +3,7 @@ package com.example.nullvault.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -36,7 +37,25 @@ private data class ServiceMark(
     val initials: String,
     val ink: Color,
     val background: Color,
-    val logo: Int? = null
+    val logo: Int? = null,
+    /** App-icon artwork that should fill the whole tile instead of sitting inside it. */
+    val fillsTile: Boolean = false,
+    /** Bold brand-coloured initials for services without a bundled logo. */
+    val brandInitials: Boolean = false
+)
+
+/** Services with no freely usable logo get bold initials on their brand colour. */
+private val brandInitialTiles = mapOf(
+    ServiceIconKind.Xbox to ServiceMark("X", Color.White, Color(0xFF107C10), brandInitials = true),
+    ServiceIconKind.Nintendo to ServiceMark("N", Color.White, Color(0xFFE60012), brandInitials = true),
+    ServiceIconKind.LordsMobile to ServiceMark("LM", Color(0xFFF2C14E), Color(0xFF2B2350), brandInitials = true),
+    ServiceIconKind.SubwaySurfers to ServiceMark("SS", Color.White, Color(0xFFF26B1D), brandInitials = true),
+    ServiceIconKind.Minecraft to ServiceMark("MC", Color.White, Color(0xFF3C8527), brandInitials = true)
+)
+
+private val appIconArtwork = setOf(
+    ServiceIconKind.ClashOfClans, ServiceIconKind.PokemonGo, ServiceIconKind.BGMI,
+    ServiceIconKind.PUBGMobile, ServiceIconKind.Canva
 )
 
 /** Matches normalized service aliases or a parsed host suffix; arbitrary name substrings do not match. */
@@ -206,17 +225,16 @@ private fun serviceMark(service: String, kind: ServiceIconKind): ServiceMark {
         ServiceIconKind.GenericWebsite -> ServiceMark("", white, VaultSurfaceRaised)
         ServiceIconKind.Generic -> ServiceMark(service.trim().take(2).uppercase().ifBlank { "NV" }, white, VaultSurfaceRaised)
     }
+    brandInitialTiles[kind]?.let { return it }
     val logo = serviceIconLogoResource(kind)
     // Keep each logo legible on a neutral tile; Discord's white Clyde uses its brand Blurple tile.
     val logoBackground = when (kind) {
         ServiceIconKind.Discord -> Color(0xFF5865F2)
-        ServiceIconKind.Minecraft -> Color(0xFFECE9DF)
-        ServiceIconKind.Kick -> Color(0xFF202420)
-        ServiceIconKind.Canva -> Color(0xFFEAF1FF)
-        ServiceIconKind.Telegram -> Color(0xFF229ED9)
+        ServiceIconKind.Kick -> Color(0xFF0B0E0F)
+        ServiceIconKind.BGMI, ServiceIconKind.PUBGMobile -> Color(0xFF1B1B1B)
         else -> Color(0xFFFFFFFF)
     }
-    return if (logo == null) fallback else fallback.copy(background = logoBackground, logo = logo)
+    return if (logo == null) fallback else fallback.copy(background = logoBackground, logo = logo, fillsTile = kind in appIconArtwork)
 }
 
 internal fun serviceIconLogoResource(kind: ServiceIconKind): Int? = when (kind) {
@@ -230,21 +248,16 @@ internal fun serviceIconLogoResource(kind: ServiceIconKind): Int? = when (kind) 
     ServiceIconKind.Codex -> R.drawable.service_logo_codex_collected
     ServiceIconKind.Claude -> R.drawable.service_logo_claude
     ServiceIconKind.ClaudeCode -> R.drawable.service_logo_claude_code
-    ServiceIconKind.Discord -> R.drawable.service_logo_discord_collected
+    ServiceIconKind.Discord -> R.drawable.service_logo_discord
     ServiceIconKind.Steam -> R.drawable.service_logo_steam
     ServiceIconKind.EpicGames -> R.drawable.service_logo_epic_games
     ServiceIconKind.RiotGames -> R.drawable.service_logo_riot_games
     ServiceIconKind.PlayStation -> R.drawable.service_logo_playstation
-    ServiceIconKind.Xbox -> R.drawable.service_logo_xbox
-    ServiceIconKind.Nintendo -> R.drawable.service_logo_nintendo
-    ServiceIconKind.Minecraft -> R.drawable.service_logo_minecraft
     ServiceIconKind.Roblox -> R.drawable.service_logo_roblox
     ServiceIconKind.EA -> R.drawable.service_logo_ea
     ServiceIconKind.Ubisoft -> R.drawable.service_logo_ubisoft
     ServiceIconKind.ClashOfClans -> R.drawable.service_logo_clash_of_clans_collected
-    ServiceIconKind.LordsMobile -> R.drawable.service_logo_lords_mobile
     ServiceIconKind.BGMI, ServiceIconKind.PUBGMobile -> R.drawable.service_logo_pubg_mobile_collected
-    ServiceIconKind.SubwaySurfers -> R.drawable.service_logo_subway_surfers
     ServiceIconKind.PokemonGo -> R.drawable.service_logo_pokemon_go_collected
     ServiceIconKind.Kick -> R.drawable.service_logo_kick
     ServiceIconKind.Canva -> R.drawable.service_logo_canva_collected
@@ -266,6 +279,12 @@ fun ServiceIcon(service: String, url: String, modifier: Modifier = Modifier) {
     Surface(modifier = modifier, shape = RoundedCornerShape(14.dp), color = mark.background) {
         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
             when {
+                mark.logo != null && mark.fillsTile -> Image(
+                    painter = painterResource(mark.logo),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
                 mark.logo != null -> Image(
                     painter = painterResource(mark.logo),
                     contentDescription = null,
@@ -274,6 +293,13 @@ fun ServiceIcon(service: String, url: String, modifier: Modifier = Modifier) {
                 )
                 kind == ServiceIconKind.GenericGaming -> GameControllerMark(mark.ink)
                 kind == ServiceIconKind.GenericWebsite -> WebsiteMark(mark.ink)
+                mark.brandInitials -> Text(
+                    text = mark.initials,
+                    color = mark.ink,
+                    fontWeight = FontWeight.Black,
+                    fontSize = if (mark.initials.length == 1) 22.sp else 16.sp,
+                    letterSpacing = (-0.5).sp
+                )
                 else -> Text(
                     text = mark.initials,
                     color = mark.ink,
