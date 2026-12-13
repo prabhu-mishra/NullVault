@@ -63,7 +63,8 @@ class AiUsageTrackerTest {
             aiLimitReached = true
         )
         assertTrue(AiUsageTracker.advanceIfDue(tracked, localDate(2025, Calendar.JANUARY, 19)).aiLimitReached)
-        assertEquals(tracked, AiUsageTracker.advanceIfDue(tracked.copy(aiUsageTrackingEnabled = false), localDate(2025, Calendar.JANUARY, 21)))
+        val disabled = tracked.copy(aiUsageTrackingEnabled = false)
+        assertEquals(disabled, AiUsageTracker.advanceIfDue(disabled, localDate(2025, Calendar.JANUARY, 21)))
     }
 
     private fun localDate(year: Int, month: Int, day: Int): Long = Calendar.getInstance().apply {

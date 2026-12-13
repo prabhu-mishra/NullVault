@@ -61,7 +61,7 @@ Android users can download the latest APK from [GitHub Releases](https://github.
 ## Technology
 
 - Kotlin 2.2.10 and Jetpack Compose, using Compose BOM 2026.02.01.
-- Android Gradle Plugin 9.5.3 and Gradle Wrapper 9.9.2.
+- Android Gradle Plugin 9.5.3 and Gradle Wrapper 9.9.3.
 - Android SDK 37 for compile and target; minimum Android API 24.
 - Java 25 Gradle daemon toolchain.
 - AndroidX Activity Compose, Material 3, Biometric, Core SplashScreen, Fragment, and Lifecycle.

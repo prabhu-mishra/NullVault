@@ -101,6 +101,8 @@ import com.example.nullvault.ui.theme.VaultSurfaceRaised
 import com.example.nullvault.ui.theme.VaultText
 import com.example.nullvault.utils.copyToClipboard
 import com.example.nullvault.utils.copyPasswordToClipboard
+import com.example.nullvault.utils.clearExpiredPasswordClip
+import com.example.nullvault.utils.clearPendingPasswordClip
 import com.example.nullvault.utils.DeviceAuthentication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -199,6 +201,7 @@ fun AppNavigation() {
             if (manualLock) {
                 settings.setManualLockRequired(true)
                 settings.setBackgroundedAtMillis(0L)
+                clearPendingPasswordClip(context)
             }
             locked = true
             mainActivity?.reportVaultUnlocked(false)
@@ -308,6 +311,7 @@ fun AppNavigation() {
                 }
                 Lifecycle.Event.ON_START -> {
                     activityStarted = true
+                    clearExpiredPasswordClip(context)
                     val backgroundedAt = settings.backgroundedAtMillis()
                     if (activeBiometricEnabled && backgroundedAt > 0L &&
                         AutoLockPolicy.shouldLock(backgroundedAt, SystemClock.elapsedRealtime(), activeAutoLockMinutes)
