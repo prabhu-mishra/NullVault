@@ -13,9 +13,9 @@ Android users can download the latest APK from [GitHub Releases](https://github.
 - Two-factor (TOTP) codes: save an authenticator setup key or `otpauth://` link and see the live code with a countdown.
 - Password history: the last 10 passwords of each login, with reveal and copy.
 - Overview with item summaries and local password-health indicators: weak, reused, and not changed for over a year. It does not check breach databases.
-- Password and passphrase generator (word-based passphrases with an entropy estimate).
-- Android autofill service (Android 8+): fills matching logins in apps and browsers after device authentication.
-- Import CSV exports from Chrome/Edge/Brave, Firefox, Bitwarden, KeePass(XC), 1Password, and LastPass.
+- Password and passphrase generator (word-based passphrases with an entropy estimate); your last choice of mode and options is remembered.
+- Android autofill service (Android 8+): fills matching logins in apps and browsers after device authentication, and offers to save new logins or updated passwords.
+- Import CSV exports from Chrome/Edge/Brave, Firefox, Bitwarden, KeePass(XC), 1Password, and LastPass (including LastPass cards, Wi-Fi networks, and secure notes).
 - Local service and game icons with generic fallbacks; no runtime logo downloads.
 - Light, Dark, and System appearance modes.
 - Vault lock using Android biometric or device-credential authentication when available, with configurable auto-lock, a Quick Settings "Lock NullVault" tile, and launcher shortcuts (Search vault, Add item, Generate password).
@@ -113,4 +113,4 @@ The source namespace is `com.example.nullvault`. The installed application ID re
 
 ## License
 
-No license file is present. The repository owner should choose and add a license before public distribution; until then, assume the project is not licensed for reuse.
+NullVault is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE).
