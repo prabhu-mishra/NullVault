@@ -72,7 +72,7 @@ object EncryptedBackup {
         }
     }
 
-    private fun deriveKey(passphrase: CharArray, salt: ByteArray, iterations: Int): SecretKeySpec {
+    internal fun deriveKey(passphrase: CharArray, salt: ByteArray, iterations: Int): SecretKeySpec {
         val passwordBytes = String(passphrase).toByteArray(StandardCharsets.UTF_8)
         val mac = Mac.getInstance("HmacSHA256")
         mac.init(SecretKeySpec(passwordBytes, "HmacSHA256"))
