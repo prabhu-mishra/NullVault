@@ -8,13 +8,18 @@ Android users can download the latest APK from [GitHub Releases](https://github.
 
 ## Features
 
-- Create, edit, view, favorite, and delete account records.
-- Search accounts; organize them with categories, favorites, and sorting.
-- Overview with account summaries and local password-strength/reuse indicators. It does not check breach databases.
+- Store logins, secure notes, payment cards, and Wi-Fi networks; create, edit, view, favorite, and delete them.
+- Search items; organize them with categories, item-type filters, favorites, and sorting.
+- Two-factor (TOTP) codes: save an authenticator setup key or `otpauth://` link and see the live code with a countdown.
+- Password history: the last 10 passwords of each login, with reveal and copy.
+- Overview with item summaries and local password-health indicators: weak, reused, and not changed for over a year. It does not check breach databases.
+- Password and passphrase generator (word-based passphrases with an entropy estimate).
+- Android autofill service (Android 8+): fills matching logins in apps and browsers after device authentication.
+- Import CSV exports from Chrome/Edge/Brave, Firefox, Bitwarden, KeePass(XC), 1Password, and LastPass.
 - Local service and game icons with generic fallbacks; no runtime logo downloads.
 - Light, Dark, and System appearance modes.
-- Vault lock using Android biometric or device-credential authentication when available, with configurable auto-lock.
-- Privacy controls for the app-switcher preview and clipboard cleanup.
+- Vault lock using Android biometric or device-credential authentication when available, with configurable auto-lock, a Quick Settings "Lock NullVault" tile, and launcher shortcuts (Search vault, Add item, Generate password).
+- Privacy controls for the app-switcher preview and clipboard cleanup. Copied secrets are marked sensitive so Android 13+ hides them in the clipboard preview.
 - Passphrase-encrypted backup and restore through Android's system file picker.
 
 ## Screenshots
@@ -64,11 +69,11 @@ Android users can download the latest APK from [GitHub Releases](https://github.
 - Android Gradle Plugin 9.5.3 and Gradle Wrapper 9.9.3.
 - Android SDK 37 for compile and target; minimum Android API 24.
 - Java 25 Gradle daemon toolchain.
-- AndroidX Activity Compose, Material 3, Biometric, Core SplashScreen, Fragment, and Lifecycle.
+- AndroidX Activity Compose, Material 3, Navigation Compose 2.10.2, Lifecycle ViewModel Compose, Biometric, Core SplashScreen, and Fragment.
 
 ## Project layout
 
-This is a single-module project. `app/src/main/java/com/example/nullvault/` contains the Kotlin application: `navigation` owns app routing and startup state, `data/model` defines vault records and account logic, `data/repository` handles persistence and encryption, `ui/screens` contains Compose screens, `ui/components` contains shared UI, `ui/theme` defines theme tokens, and `utils` contains security and platform helpers. Android resources and the manifest are in `app/src/main/res/` and `app/src/main/AndroidManifest.xml`. JVM tests are in `app/src/test/`, device tests in `app/src/androidTest/`, and debug-only test support in `app/src/debug/`. Dependency versions are catalogued in `gradle/libs.versions.toml`.
+This is a single-module project. `app/src/main/java/com/example/nullvault/` contains the Kotlin application: `navigation` holds `VaultViewModel` (vault state, locking, settings, backup and import) and the Navigation Compose host, `autofill` contains the autofill service, `data/model` defines vault records and pure logic (filters, password history, CSV import, autofill matching), `data/repository` handles persistence and encryption, `ui/screens` contains Compose screens, `ui/components` contains shared UI, `ui/theme` defines theme tokens, and `utils` contains security and platform helpers. Android resources and the manifest are in `app/src/main/res/` and `app/src/main/AndroidManifest.xml`. JVM tests are in `app/src/test/`, device tests in `app/src/androidTest/`, and debug-only test support in `app/src/debug/`. Dependency versions are catalogued in `gradle/libs.versions.toml`.
 
 ## Build
 
@@ -83,9 +88,26 @@ This is a single-module project. `app/src/main/java/com/example/nullvault/` cont
 
    The APK is written to `app/build/outputs/apk/debug/NullVault.apk`.
 
+5. Run the unit tests and lint:
+
+   ```sh
+   ./gradlew :app:testDebugUnitTest :app:lintDebug
+   ```
+
+   GitHub Actions runs the same checks and builds the APK on every push to `main` and on pull requests.
+
+### Testing next to an installed copy
+
+A debug build cannot update a copy signed with a different key, and uninstalling that copy deletes its vault. To test without touching an installed NullVault, build a copy with its own application ID (`com.example.nullvauilt.dev`) that installs alongside it:
+
+```sh
+./gradlew :app:assembleDebug -PsideBySide
+adb install -r app/build/outputs/apk/debug/NullVault.apk
+```
+
 ## Security and privacy
 
-Account data is stored locally and encrypted with AES-GCM using an Android Keystore key. The in-app biometric/device-credential prompt gates access to the vault; it does not require biometric authorization for each encryption-key operation. Backup files use a separate passphrase-derived AES-GCM format. The app does not provide cloud sync. These implementation details are not a security guarantee: the project has not been professionally reviewed or independently audited. Do not use it as the sole protection for high-value credentials without your own security assessment and backups.
+Account data is stored locally and encrypted with AES-GCM using an Android Keystore key. The in-app biometric/device-credential prompt gates access to the vault; it does not require biometric authorization for each encryption-key operation. Backup files use a separate passphrase-derived AES-GCM format. The autofill service releases credentials only after Android device authentication, and only offers logins whose saved website matches the requesting site's registrable domain (or, for apps, whose name matches the app). The app does not provide cloud sync. These implementation details are not a security guarantee: the project has not been professionally reviewed or independently audited. Do not use it as the sole protection for high-value credentials without your own security assessment and backups.
 
 The source namespace is `com.example.nullvault`. The installed application ID remains `com.example.nullvauilt` so existing installations keep the same Android package identity and access to their app data. Do not change that ID without a tested migration plan. `SERVICE_ICON_ASSETS.md` documents bundled icon sources and brand-usage limitations.
 
