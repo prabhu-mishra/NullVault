@@ -237,7 +237,8 @@ class AccountRepository(
                 aiUsageTrackingEnabled = item.optBoolean("aiUsageTrackingEnabled", false) && aiServiceTags.isNotEmpty(),
                 aiResetDay = if (item.isNull("aiResetDay")) null else item.optInt("aiResetDay").takeIf { it in 1..31 },
                 aiNextResetAtMillis = if (item.isNull("aiNextResetAtMillis")) null else item.optLong("aiNextResetAtMillis"),
-                aiLimitReached = item.optBoolean("aiLimitReached", false)
+                aiLimitReached = item.optBoolean("aiLimitReached", false),
+                totpSecret = item.optString("totpSecret")
             )
         }
     }
@@ -263,6 +264,7 @@ class AccountRepository(
                     .put("aiResetDay", account.aiResetDay ?: JSONObject.NULL)
                     .put("aiNextResetAtMillis", account.aiNextResetAtMillis ?: JSONObject.NULL)
                     .put("aiLimitReached", account.aiLimitReached)
+                    .put("totpSecret", account.totpSecret)
             )
         }
     }.toString()

@@ -637,6 +637,7 @@ fun AppNavigation() {
                             onToggleFavorite = { updateAccounts(accounts.map { if (it.id == account.id) it.copy(favorite = !it.favorite, updatedAt = System.currentTimeMillis()) else it }) },
                             onCopy = { label, value -> copyToClipboard(context, value, label) },
                             onCopyPassword = { copyPasswordToClipboard(context, it, clipboardCleanupEnabled, clipboardTimeoutSeconds) },
+                            onCopyTotp = { copyPasswordToClipboard(context, it, clipboardCleanupEnabled, clipboardTimeoutSeconds, "Code") },
                             onUpdateTracker = { updated -> updateAccounts(accounts.map { if (it.id == updated.id) updated else it }) }
                         )
                     }

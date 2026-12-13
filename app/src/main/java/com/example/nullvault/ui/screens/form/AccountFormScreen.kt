@@ -44,6 +44,7 @@ import com.example.nullvault.data.model.AiUsageTracker
 import com.example.nullvault.utils.PasswordOptions
 import com.example.nullvault.utils.PasswordGenerator
 import com.example.nullvault.utils.PasswordHealthAnalyzer
+import com.example.nullvault.utils.Totp
 import com.example.nullvault.ui.components.PasswordField
 import com.example.nullvault.ui.components.ServiceIcon
 import com.example.nullvault.ui.components.SettingsSection
@@ -83,6 +84,8 @@ fun AccountFormScreen(
     var aiResetDay by remember(account?.id) { mutableStateOf(account?.aiResetDay?.takeIf { it in 1..31 }) }
     var aiNextResetAtMillis by remember(account?.id) { mutableStateOf(account?.aiNextResetAtMillis) }
     var aiLimitReached by remember(account?.id) { mutableStateOf(account?.aiLimitReached ?: false) }
+    var totpSecret by remember(account?.id) { mutableStateOf(account?.totpSecret.orEmpty()) }
+    val totpInvalid = totpSecret.isNotBlank() && !Totp.isValid(totpSecret)
     val context = LocalContext.current
     val passwordStrength = remember(password) { PasswordHealthAnalyzer.strengthLabel(password) }
 
@@ -160,6 +163,23 @@ fun AccountFormScreen(
                     if (passwordGenerationError) {
                         Text("Check the password generation settings and try again.", color = VaultMuted, fontSize = 12.sp)
                     }
+                }
+            }
+            item {
+                SettingsSection("TWO-FACTOR CODE · OPTIONAL") {
+                    VaultTextField(
+                        "Authenticator setup key",
+                        totpSecret,
+                        { totpSecret = it },
+                        hint = "Setup key or otpauth:// link",
+                        secret = true
+                    )
+                    Text(
+                        if (totpInvalid) "This is not a valid setup key or otpauth://totp link."
+                        else "Paste the key shown when you enable 2FA (\"can't scan the QR code?\").",
+                        color = if (totpInvalid) VaultRed else VaultMuted,
+                        fontSize = 12.sp
+                    )
                 }
             }
             item { SettingsSection("NOTES") { VaultTextField("Secure notes", notes, { notes = it }, multiline = true) } }
@@ -257,7 +277,7 @@ fun AccountFormScreen(
             Button(
                 onClick = {
                     showValidation = service.isBlank()
-                    if (!showValidation) {
+                    if (!showValidation && !totpInvalid) {
                         val now = System.currentTimeMillis()
                         val canonicalAiTags = AiServiceTags.normalize(aiServiceTags)
                         val trackerEnabled = canonicalAiTags.isNotEmpty() && aiTrackingEnabled
@@ -288,7 +308,8 @@ fun AccountFormScreen(
                             aiUsageTrackingEnabled = trackerEnabled,
                             aiResetDay = savedResetDay,
                             aiNextResetAtMillis = savedNextReset,
-                            aiLimitReached = canonicalAiTags.isNotEmpty() && aiLimitReached
+                            aiLimitReached = canonicalAiTags.isNotEmpty() && aiLimitReached,
+                            totpSecret = totpSecret.trim()
                         ))
                     }
                 },

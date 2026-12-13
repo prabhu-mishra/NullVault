@@ -21,5 +21,7 @@ data class Account(
     val aiResetDay: Int? = null,
     /** Local reset schedule represented as an epoch timestamp at local midnight. */
     val aiNextResetAtMillis: Long? = null,
-    val aiLimitReached: Boolean = false
+    val aiLimitReached: Boolean = false,
+    /** Optional 2FA setup: a Base32 key or an otpauth://totp link, stored as entered. */
+    val totpSecret: String = ""
 )

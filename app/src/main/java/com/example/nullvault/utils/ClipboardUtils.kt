@@ -28,7 +28,13 @@ fun copyToClipboard(context: Context, text: String, fieldLabel: String = "Value"
     Toast.makeText(context, "$fieldLabel copied", Toast.LENGTH_SHORT).show()
 }
 
-fun copyPasswordToClipboard(context: Context, password: String, cleanupEnabled: Boolean, timeoutSeconds: Int) {
+fun copyPasswordToClipboard(
+    context: Context,
+    password: String,
+    cleanupEnabled: Boolean,
+    timeoutSeconds: Int,
+    fieldLabel: String = "Password"
+) {
     if (password.isEmpty()) {
         Toast.makeText(context, "No password to copy", Toast.LENGTH_SHORT).show()
         return
@@ -50,7 +56,7 @@ fun copyPasswordToClipboard(context: Context, password: String, cleanupEnabled: 
     val timeout = timeoutSeconds.coerceIn(15, 600)
     Toast.makeText(
         context,
-        if (cleanupEnabled) "Password copied · clears in $timeout sec" else "Password copied",
+        if (cleanupEnabled) "$fieldLabel copied · clears in $timeout sec" else "$fieldLabel copied",
         Toast.LENGTH_SHORT
     ).show()
     if (cleanupEnabled) {

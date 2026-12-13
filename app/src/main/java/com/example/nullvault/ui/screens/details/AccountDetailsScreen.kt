@@ -28,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -36,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,6 +58,8 @@ import com.example.nullvault.ui.components.ServiceIcon
 import com.example.nullvault.ui.components.VaultCard
 import com.example.nullvault.ui.theme.VaultMuted
 import com.example.nullvault.ui.theme.VaultRed
+import com.example.nullvault.utils.Totp
+import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
 
@@ -68,6 +72,7 @@ fun AccountDetailsScreen(
     onToggleFavorite: () -> Unit,
     onCopy: (label: String, value: String) -> Unit,
     onCopyPassword: (String) -> Unit,
+    onCopyTotp: (String) -> Unit,
     onUpdateTracker: (Account) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -149,6 +154,8 @@ fun AccountDetailsScreen(
             }
         }
 
+        TotpCard(account.totpSecret, onCopyTotp)
+
         if (account.aiServiceTags.isNotEmpty()) {
             VaultCard(Modifier.fillMaxWidth()) {
                 Text("AI SERVICE TRACKER", fontSize = 11.sp, letterSpacing = 1.2.sp, color = VaultRed, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
@@ -225,6 +232,51 @@ fun AccountDetailsScreen(
                     .onFailure { Toast.makeText(context, "No browser is available to open this website.", Toast.LENGTH_SHORT).show() }
             }) { Text("Open Website", color = VaultRed) }
         }
+    }
+}
+
+@Composable
+private fun TotpCard(secret: String, onCopy: (String) -> Unit) {
+    if (secret.isBlank()) return
+    val config = remember(secret) { Totp.parse(secret) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(config) {
+        while (config != null) {
+            now = System.currentTimeMillis()
+            delay(1_000L - now % 1_000L)
+        }
+    }
+    VaultCard(Modifier.fillMaxWidth()) {
+        Text("TWO-FACTOR CODE", fontSize = 11.sp, letterSpacing = 1.2.sp, color = VaultRed, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
+        if (config == null) {
+            Text("The saved setup key is invalid. Edit the account to fix it.", color = VaultMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+            return@VaultCard
+        }
+        val code = Totp.generate(config, now)
+        val formatted = if (code.code.length == 6) code.code.chunked(3).joinToString(" ") else code.code
+        val expiring = code.secondsRemaining <= 5
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(vertical = 9.dp)) {
+                Text(
+                    formatted,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 2.sp,
+                    color = if (expiring) VaultRed else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { contentDescription = "Two-factor code ${code.code}" }
+                )
+                Text("Refreshes in ${code.secondsRemaining}s", fontSize = 11.sp, color = VaultMuted)
+            }
+            CopyIconButton("Copy two-factor code") { onCopy(code.code) }
+        }
+        LinearProgressIndicator(
+            progress = { code.secondsRemaining / code.periodSeconds.toFloat() },
+            modifier = Modifier.fillMaxWidth().height(3.dp),
+            color = VaultRed,
+            trackColor = MaterialTheme.colorScheme.outline,
+            drawStopIndicator = {}
+        )
     }
 }
 

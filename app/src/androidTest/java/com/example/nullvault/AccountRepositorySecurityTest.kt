@@ -87,7 +87,7 @@ class AccountRepositorySecurityTest {
     fun savedAccountFieldsAreEncryptedAndCanBeReadBack() {
         val preferenceName = "nullvault_cipher_test_${UUID.randomUUID()}"
         val preferences = context.getSharedPreferences(preferenceName, 0)
-        val account = Account(73, "Example", "Personal", "username-only-for-test", "password-only-for-test", "https://example.test", "Work", "notes-only-for-test", true, 100L, 200L)
+        val account = Account(73, "Example", "Personal", "username-only-for-test", "password-only-for-test", "https://example.test", "Work", "notes-only-for-test", true, 100L, 200L, totpSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
         try {
             val repository = AccountRepository(context, preferenceName)
             repository.saveAccounts(listOf(account))
@@ -96,6 +96,7 @@ class AccountRepositorySecurityTest {
             assertFalse(encrypted!!.contains(account.username))
             assertFalse(encrypted.contains(account.password))
             assertFalse(encrypted.contains(account.notes))
+            assertFalse(encrypted.contains(account.totpSecret))
             assertEquals(account, repository.loadAccounts().single())
         } finally {
             preferences.edit().clear().commit()

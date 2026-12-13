@@ -96,7 +96,8 @@ fun VaultTextField(
     modifier: Modifier = Modifier,
     keyboardType: KeyboardType = KeyboardType.Text,
     multiline: Boolean = false,
-    hint: String? = null
+    hint: String? = null,
+    secret: Boolean = false
 ) {
     Column(modifier) {
         Text(label.uppercase(), fontSize = 11.sp, color = VaultMuted)
@@ -105,7 +106,12 @@ fun VaultTextField(
             onValueChange = onValueChange,
             modifier = Modifier.fillMaxWidth(),
             singleLine = !multiline,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            keyboardOptions = if (secret) {
+                KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false)
+            } else {
+                KeyboardOptions(keyboardType = keyboardType)
+            },
+            visualTransformation = if (secret) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
             placeholder = { hint?.let { Text(it, color = VaultMuted) } },
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.primary)
         )
