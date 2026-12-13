@@ -21,6 +21,14 @@ android {
     }
 
     buildTypes {
+        debug {
+            // `./gradlew assembleDebug -PsideBySide` builds a copy that installs next to the
+            // real app, so testing never touches (or needs to uninstall) an existing vault.
+            if (project.hasProperty("sideBySide")) {
+                applicationIdSuffix = ".dev"
+                versionNameSuffix = "-dev"
+            }
+        }
         release {
             optimization {
                 enable = true
@@ -59,6 +67,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

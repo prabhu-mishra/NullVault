@@ -11,6 +11,13 @@ enum class ThemeMode { Dark, Light, System }
 class VaultSettingsRepository(context: Context, preferencesName: String = "nullvault") {
     private val preferences: SharedPreferences = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
 
+    /** Note: SharedPreferences keeps only a weak reference; the caller must hold [listener]. */
+    fun registerListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+
+    fun unregisterListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
+        preferences.unregisterOnSharedPreferenceChangeListener(listener)
+
     fun themeMode(): ThemeMode = when (preferences.getString(KEY_THEME_MODE, null)) {
         ThemeMode.Light.name -> ThemeMode.Light
         ThemeMode.System.name -> ThemeMode.System
@@ -109,22 +116,22 @@ class VaultSettingsRepository(context: Context, preferencesName: String = "nullv
             .distinctBy { it.lowercase() }
     }.getOrNull()
 
-    private companion object {
-        val DEFAULT_CATEGORIES = listOf("Personal", "Work", "Social", "Finance", "Shopping", "Gaming", "Other")
-        const val KEY_THEME_MODE = "theme_mode"
-        const val KEY_AUTO_LOCK_MINUTES = "auto_lock_minutes"
-        const val KEY_BACKGROUNDED_AT = "backgrounded_at_millis"
-        const val KEY_BIOMETRIC_UNLOCK = "biometric_unlock"
+    companion object {
         const val KEY_MANUAL_LOCK_REQUIRED = "manual_lock_required"
-        const val KEY_CLIPBOARD_CLEANUP = "clipboard_cleanup"
-        const val KEY_CLIPBOARD_TIMEOUT_SECONDS = "clipboard_timeout_seconds"
-        const val KEY_HIDE_IN_RECENTS = "hide_in_recents"
-        const val KEY_PASSWORD_LENGTH = "password_length"
-        const val KEY_PASSWORD_UPPER = "password_upper"
-        const val KEY_PASSWORD_LOWER = "password_lower"
-        const val KEY_PASSWORD_NUMBERS = "password_numbers"
-        const val KEY_PASSWORD_SYMBOLS = "password_symbols"
-        const val KEY_CUSTOM_CATEGORIES = "custom_categories"
-        const val KEY_CATEGORY_CONFIGURATION = "category_configuration_v1"
+        private val DEFAULT_CATEGORIES = listOf("Personal", "Work", "Social", "Finance", "Shopping", "Gaming", "Other")
+        private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_AUTO_LOCK_MINUTES = "auto_lock_minutes"
+        private const val KEY_BACKGROUNDED_AT = "backgrounded_at_millis"
+        private const val KEY_BIOMETRIC_UNLOCK = "biometric_unlock"
+        private const val KEY_CLIPBOARD_CLEANUP = "clipboard_cleanup"
+        private const val KEY_CLIPBOARD_TIMEOUT_SECONDS = "clipboard_timeout_seconds"
+        private const val KEY_HIDE_IN_RECENTS = "hide_in_recents"
+        private const val KEY_PASSWORD_LENGTH = "password_length"
+        private const val KEY_PASSWORD_UPPER = "password_upper"
+        private const val KEY_PASSWORD_LOWER = "password_lower"
+        private const val KEY_PASSWORD_NUMBERS = "password_numbers"
+        private const val KEY_PASSWORD_SYMBOLS = "password_symbols"
+        private const val KEY_CUSTOM_CATEGORIES = "custom_categories"
+        private const val KEY_CATEGORY_CONFIGURATION = "category_configuration_v1"
     }
 }

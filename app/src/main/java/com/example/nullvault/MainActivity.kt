@@ -13,16 +13,8 @@ import com.example.nullvault.data.repository.VaultSettingsRepository
 import com.example.nullvault.navigation.AppNavigation
 
 class MainActivity : FragmentActivity() {
-    private var vaultSessionUnlocked = false
     internal var shouldShowStartupSplash: Boolean = false
         private set
-
-    internal val wasUnlockedAcrossConfigurationChange: Boolean
-        get() = lastCustomNonConfigurationInstance as? Boolean == true
-
-    internal fun reportVaultUnlocked(unlocked: Boolean) {
-        vaultSessionUnlocked = unlocked
-    }
 
     internal fun synchronizeLaunchTheme(mode: ThemeMode) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -34,8 +26,6 @@ class MainActivity : FragmentActivity() {
             getSystemService(UiModeManager::class.java)?.setApplicationNightMode(nightMode)
         }
     }
-
-    override fun onRetainCustomNonConfigurationInstance(): Any = vaultSessionUnlocked
 
     override fun onCreate(savedInstanceState: Bundle?) {
         shouldShowStartupSplash = savedInstanceState == null
