@@ -1,4 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@drawable/nullvault_launcher_foreground"
-    android:gravity="fill" />
+<!-- Generated from the in-app NDotLogo geometry, scaled to the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M36.92,38.32L36.92,54.56 M36.92,54.56L36.92,69.68 M36.92,38.32L48.68,48.4 M36.92,54.56L48.68,48.4 M48.68,48.4L59.88,59.04 M59.88,59.04L71.08,54.56 M59.88,59.04L71.08,69.68 M71.08,38.32L71.08,54.56 M71.08,54.56L71.08,69.68"
+        android:strokeColor="#E0FFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M33.82,38.32a3.1,3.1 0,1 0,6.2,0a3.1,3.1 0,1 0,-6.2,0zM33.82,54.56a3.1,3.1 0,1 0,6.2,0a3.1,3.1 0,1 0,-6.2,0zM33.82,69.68a3.1,3.1 0,1 0,6.2,0a3.1,3.1 0,1 0,-6.2,0zM45.58,48.4a3.1,3.1 0,1 0,6.2,0a3.1,3.1 0,1 0,-6.2,0zM56.78,59.04a3.1,3.1 0,1 0,6.2,0a3.1,3.1 0,1 0,-6.2,0zM67.98,54.56a3.1,3.1 0,1 0,6.2,0a3.1,3.1 0,1 0,-6.2,0zM67.98,69.68a3.1,3.1 0,1 0,6.2,0a3.1,3.1 0,1 0,-6.2,0z" />
+    <path android:pathData="M63.019999999999996,38.32a8.06,8.06 0,1 0,16.12,0a8.06,8.06 0,1 0,-16.12,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="71.08"
+                android:centerY="38.32"
+                android:gradientRadius="8.06"
+                android:startColor="#66E5484D"
+                android:endColor="#00E5484D" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFE5484D" android:pathData="M67.98,38.32a3.1,3.1 0,1 0,6.2,0a3.1,3.1 0,1 0,-6.2,0z" />
+</vector>
