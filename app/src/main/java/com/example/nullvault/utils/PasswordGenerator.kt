@@ -42,3 +42,46 @@ object PasswordGenerator {
         return String(chars)
     }
 }
+
+data class PassphraseOptions(
+    val wordCount: Int = 5,
+    val separator: String = "-",
+    val capitalize: Boolean = true,
+    val includeNumber: Boolean = true
+) {
+    fun validate() {
+        require(wordCount in MIN_WORDS..MAX_WORDS) { "Use between $MIN_WORDS and $MAX_WORDS words." }
+        require(separator.length <= 1) { "Separator must be a single character or empty." }
+    }
+
+    companion object {
+        const val MIN_WORDS = 3
+        const val MAX_WORDS = 10
+        val SEPARATORS = listOf("-", ".", "_", " ", "")
+    }
+}
+
+object PassphraseGenerator {
+    val wordListSize: Int get() = PassphraseWords.words.size
+
+    fun generate(options: PassphraseOptions, secureRandom: SecureRandom = SecureRandom()): String {
+        options.validate()
+        val words = PassphraseWords.words
+        val chosen = MutableList(options.wordCount) {
+            val word = words[secureRandom.nextInt(words.size)]
+            if (options.capitalize) word.replaceFirstChar(Char::uppercaseChar) else word
+        }
+        if (options.includeNumber) {
+            val index = secureRandom.nextInt(chosen.size)
+            chosen[index] = chosen[index] + secureRandom.nextInt(10)
+        }
+        return chosen.joinToString(options.separator)
+    }
+
+    /** Entropy in bits from the random choices alone (capitalization is predictable, so adds none). */
+    fun entropyBits(options: PassphraseOptions): Double {
+        var bits = options.wordCount * kotlin.math.log2(wordListSize.toDouble())
+        if (options.includeNumber) bits += kotlin.math.log2(10.0 * options.wordCount)
+        return bits
+    }
+}
