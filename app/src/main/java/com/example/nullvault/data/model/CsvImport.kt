@@ -62,6 +62,23 @@ object CsvImporter {
 
         rows.drop(1).forEach { row ->
             fun cell(index: Int?) = index?.let { row.getOrNull(it) }?.trim().orEmpty()
+            fun keep(account: Account) {
+                if (seen.add(duplicateKey(account))) imported += account else duplicates++
+            }
+            val folder = cell(folderColumn).substringAfterLast('/').trim()
+            val category = categories.firstOrNull { it.equals(folder, ignoreCase = true) } ?: "Other"
+            val favorite = cell(favoriteColumn).lowercase() in setOf("1", "true", "yes", "y")
+
+            // LastPass exports secure notes, cards and Wi-Fi as rows with the URL "http://sn".
+            if (cell(urlColumn).equals(LASTPASS_SECURE_NOTE_URL, ignoreCase = true)) {
+                val item = lastPassItem(cell(nameColumn), row.getOrNull(notesColumn ?: -1).orEmpty())
+                if (item == null) {
+                    empty++
+                } else {
+                    keep(item.copy(id = nextId++, category = category, favorite = favorite, createdAt = now, updatedAt = now, passwordUpdatedAt = now))
+                }
+                return@forEach
+            }
             val type = when (cell(typeColumn).lowercase()) {
                 "", "login" -> ItemType.Login
                 "note", "securenote", "secure note" -> ItemType.Note
@@ -80,8 +97,6 @@ object CsvImporter {
                 empty++
                 return@forEach
             }
-            val folder = cell(folderColumn).substringAfterLast('/').trim()
-            val category = categories.firstOrNull { it.equals(folder, ignoreCase = true) } ?: "Other"
             val changedAt = cell(changedColumn).toLongOrNull()?.takeIf { it in 1..now }
             val account = Account(
                 id = nextId++,
@@ -92,24 +107,101 @@ object CsvImporter {
                 url = if (type == ItemType.Login) url else "",
                 category = category,
                 notes = notes,
-                favorite = cell(favoriteColumn).lowercase() in setOf("1", "true", "yes", "y"),
+                favorite = favorite,
                 createdAt = now,
                 updatedAt = now,
                 totpSecret = cell(totpColumn).takeIf { type == ItemType.Login && Totp.isValid(it) }.orEmpty(),
                 passwordUpdatedAt = changedAt ?: now,
                 itemType = type
             )
-            if (!seen.add(duplicateKey(account))) {
-                duplicates++
-                return@forEach
-            }
-            imported += account
+            keep(account)
         }
         return CsvImportResult(imported, detectSource(header), duplicates, unsupported, empty)
     }
 
+    /**
+     * Turns a LastPass secure-note row into a note, card or Wi-Fi item. Typed notes start with
+     * "NoteType:" followed by "Key:Value" lines; free text after "Notes:" becomes the item's notes.
+     * Note types NullVault has no fields for (bank accounts, addresses, ...) keep all their text as a note.
+     */
+    internal fun lastPassItem(name: String, extra: String): Account? {
+        val lines = extra.replace("\r\n", "\n").lines()
+        val noteType = lines.firstOrNull()?.takeIf { it.startsWith("NoteType:") }?.substringAfter(':')?.trim()
+        val fields = mutableMapOf<String, String>()
+        var notes = ""
+        if (noteType != null) {
+            for ((index, line) in lines.withIndex().drop(1)) {
+                if (line.startsWith("Notes:")) {
+                    notes = (listOf(line.removePrefix("Notes:")) + lines.drop(index + 1)).joinToString("\n").trim()
+                    break
+                }
+                val key = line.substringBefore(':', "").trim().lowercase()
+                if (key.isNotEmpty()) fields[key] = line.substringAfter(':').trim()
+            }
+        }
+        fun field(key: String) = fields[key].orEmpty()
+        val base = Account(id = 0, service = name, nickname = "", username = "", password = "", url = "", category = "Other", notes = "", favorite = false, createdAt = 0, updatedAt = 0)
+        val item = when (noteType?.lowercase()) {
+            "credit card" -> base.copy(
+                itemType = ItemType.Card,
+                cardholderName = field("name on card"),
+                cardNumber = CardNumbers.digits(field("number")),
+                cardExpiry = lastPassExpiry(field("expiration date")),
+                cardSecurityCode = field("security code"),
+                notes = notes
+            )
+            "wi-fi password" -> base.copy(
+                itemType = ItemType.Wifi,
+                service = field("ssid").ifBlank { name },
+                password = field("password"),
+                wifiSecurity = wifiSecurityOf(field("authentication")),
+                notes = notes
+            )
+            else -> base.copy(itemType = ItemType.Note, notes = extra.trim())
+        }
+        val hasContent = when (item.itemType) {
+            ItemType.Card -> item.cardNumber.isNotEmpty() || item.cardholderName.isNotBlank()
+            ItemType.Wifi -> item.password.isNotEmpty()
+            else -> item.notes.isNotBlank()
+        }
+        return item.takeIf { hasContent && it.service.isNotBlank() }
+    }
+
+    /** "January,2027", "01/2027" or "1,27" -> "01/27"; anything else -> "". */
+    internal fun lastPassExpiry(value: String): String {
+        val parts = value.split(',', '/', ' ', '-').map(String::trim).filter(String::isNotEmpty)
+        if (parts.size != 2) return ""
+        val month = parts[0].toIntOrNull()
+            ?: MONTHS.indexOfFirst { parts[0].lowercase().startsWith(it) }.takeIf { it >= 0 }?.plus(1)
+            ?: return ""
+        val year = parts[1].takeIf { it.all(Char::isDigit) && it.length in setOf(2, 4) }?.takeLast(2) ?: return ""
+        if (month !in 1..12) return ""
+        return "%02d/%s".format(java.util.Locale.ROOT, month, year)
+    }
+
+    private fun wifiSecurityOf(authentication: String): String {
+        val value = authentication.lowercase()
+        return when {
+            "wep" in value -> "WEP"
+            value.isBlank() || "wpa" in value -> WifiSecurity.options.first()
+            "open" in value || "none" in value -> "None"
+            else -> WifiSecurity.options.first()
+        }
+    }
+
+    private const val LASTPASS_SECURE_NOTE_URL = "http://sn"
+    private val MONTHS = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+
     private fun duplicateKey(account: Account) =
-        Triple(account.service.trim().lowercase(), account.username.trim().lowercase(), account.password + "\u0000" + account.notes.takeIf { account.itemType == ItemType.Note }.orEmpty())
+        Triple(
+            account.service.trim().lowercase(),
+            account.username.trim().lowercase(),
+            listOf(
+                account.password,
+                account.notes.takeIf { account.itemType == ItemType.Note }.orEmpty(),
+                CardNumbers.digits(account.cardNumber)
+            ).joinToString("\u0000")
+        )
 
     /** "https://www.example.com/login" -> "example.com". */
     internal fun hostOf(url: String): String {

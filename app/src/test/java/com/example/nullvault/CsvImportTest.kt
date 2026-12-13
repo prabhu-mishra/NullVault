@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CsvImportTest {
-    private val categories = listOf("Personal", "Work", "Social", "Other")
+    private val categories = listOf("Personal", "Work", "Social", "Finance", "Other")
     private val now = 1_800_000_000_000L
 
     private fun import(csv: String, existing: List<Account> = emptyList()) = CsvImporter.import(csv, existing, categories, now)
@@ -115,5 +115,58 @@ class CsvImportTest {
         assertEquals("example.com", CsvImporter.hostOf("https://user@www.example.com:8443/path?q=1"))
         assertEquals("example.com", CsvImporter.hostOf("example.com/login"))
         assertEquals("", CsvImporter.hostOf(""))
+    }
+
+    @Test
+    fun importsLastPassCardsWifiAndNotes() {
+        val csv = "url,username,password,totp,extra,name,grouping,fav\n" +
+            "http://sn,,,,\"NoteType:Credit Card\nLanguage:en-US\nName on Card:Jane Doe\nType:Visa\nNumber:4111 1111 1111 1111\nSecurity Code:123\nStart Date:,\nExpiration Date:August,2029\nNotes:Travel card\",Visa,Finance,1\n" +
+            "http://sn,,,,\"NoteType:Wi-Fi Password\nLanguage:en-US\nSSID:HomeNet\nPassword:wifi-pass-1\nConnection Type:\nAuthentication:WPA2 Personal\nNotes:\",Home Wi-Fi,,0\n" +
+            "http://sn,,,,Gate code 4321,Gate,,0\n" +
+            "http://sn,,,,\"NoteType:Bank Account\nBank Name:Example Bank\nAccount Number:123\",Bank,,0\n" +
+            "https://example.com,me,pw,,,Example,,0\n"
+        val result = import(csv)
+        assertEquals("LastPass", result.sourceName)
+        assertEquals(0, result.unsupportedSkipped)
+        val byName = result.items.associateBy { it.service }
+
+        val card = byName.getValue("Visa")
+        assertEquals(ItemType.Card, card.itemType)
+        assertEquals("Jane Doe", card.cardholderName)
+        assertEquals("4111111111111111", card.cardNumber)
+        assertEquals("08/29", card.cardExpiry)
+        assertEquals("123", card.cardSecurityCode)
+        assertEquals("Travel card", card.notes)
+        assertEquals("Finance", card.category)
+        assertTrue(card.favorite)
+
+        val wifi = byName.getValue("HomeNet")
+        assertEquals(ItemType.Wifi, wifi.itemType)
+        assertEquals("wifi-pass-1", wifi.password)
+        assertEquals("WPA/WPA2/WPA3", wifi.wifiSecurity)
+        assertEquals("", wifi.notes)
+
+        assertEquals(ItemType.Note, byName.getValue("Gate").itemType)
+        assertEquals("Gate code 4321", byName.getValue("Gate").notes)
+        // Note types without matching fields keep their text instead of being dropped.
+        assertTrue("Account Number:123" in byName.getValue("Bank").notes)
+        assertEquals(ItemType.Login, byName.getValue("Example").itemType)
+    }
+
+    @Test
+    fun differentCardsWithTheSameNameAreNotDuplicates() {
+        fun row(number: String) = "http://sn,,,,\"NoteType:Credit Card\nName on Card:J\nNumber:$number\",Card,,0\n"
+        val result = import("url,username,password,totp,extra,name,grouping,fav\n" + row("4111111111111111") + row("5555555555554444") + row("4111111111111111"))
+        assertEquals(2, result.items.size)
+        assertEquals(1, result.duplicatesSkipped)
+    }
+
+    @Test
+    fun lastPassExpiryFormats() {
+        assertEquals("08/29", CsvImporter.lastPassExpiry("August,2029"))
+        assertEquals("01/27", CsvImporter.lastPassExpiry("1,27"))
+        assertEquals("12/30", CsvImporter.lastPassExpiry("12/2030"))
+        assertEquals("", CsvImporter.lastPassExpiry(","))
+        assertEquals("", CsvImporter.lastPassExpiry("13,2030"))
     }
 }
