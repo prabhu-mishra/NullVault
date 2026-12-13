@@ -13,4 +13,8 @@
     <string name="autofill_no_match">No saved login for %1$s</string>
     <string name="autofill_vault_error">NullVault could not open the vault</string>
     <string name="autofill_no_username">No username</string>
+    <string name="autofill_saved">Saved %1$s to NullVault</string>
+    <string name="autofill_password_updated">Updated the %1$s password in NullVault</string>
+    <string name="autofill_already_saved">%1$s is already saved in NullVault</string>
+    <string name="autofill_save_failed">NullVault could not save this login</string>
 </resources>

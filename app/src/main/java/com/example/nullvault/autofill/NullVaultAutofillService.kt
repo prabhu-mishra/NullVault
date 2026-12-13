@@ -40,12 +40,44 @@ class NullVaultAutofillService : AutofillService() {
         val presentation = presentation(getString(R.string.autofill_unlock), label)
         val response = FillResponse.Builder()
             .setAuthentication(fields.ids.toTypedArray(), pendingIntent.intentSender, presentation)
+            .apply { saveInfoFor(fields.usernameId, fields.passwordId)?.let(::setSaveInfo) }
             .build()
         callback.onSuccess(response)
     }
 
-    // NullVault does not offer to save logins from other apps yet, so no SaveInfo is ever requested.
-    override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) = callback.onSuccess()
+    /** Asks the user, after they sign in, whether to save the login. Nothing is saved without their consent. */
+    override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
+        // A login may span screens (username first, then password): read the newest values from every step.
+        var username = ""
+        var password = ""
+        var packageName = ""
+        var webDomain: String? = null
+        for (context in request.fillContexts.asReversed()) {
+            val fields = runCatching { AutofillFieldParser.parse(context.structure) }.getOrNull() ?: continue
+            if (packageName.isEmpty()) packageName = fields.packageName
+            if (webDomain == null) webDomain = fields.webDomain
+            if (password.isEmpty()) fields.passwordId?.let { AutofillFieldParser.textValue(context.structure, it) }?.let { password = it }
+            if (username.isBlank()) fields.usernameId?.let { AutofillFieldParser.textValue(context.structure, it) }?.let { username = it.trim() }
+        }
+        if (password.isEmpty() || packageName.isEmpty() || packageName == this.packageName) {
+            callback.onSuccess()
+            return
+        }
+        val intent = Intent(this, AutofillSaveActivity::class.java)
+            .putExtra(AutofillSaveActivity.EXTRA_PACKAGE, packageName)
+            .putExtra(AutofillSaveActivity.EXTRA_WEB_DOMAIN, webDomain)
+            .putExtra(AutofillSaveActivity.EXTRA_APP_LABEL, appLabel(packageName))
+            .putExtra(AutofillSaveActivity.EXTRA_USERNAME, username)
+            .putExtra(AutofillSaveActivity.EXTRA_PASSWORD, password)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val flags = PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            callback.onSuccess(PendingIntent.getActivity(this, 0, intent, flags).intentSender)
+        } else {
+            // Android 8.x has no IntentSender variant; services could still start activities then.
+            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            callback.onSuccess()
+        }
+    }
 
     private fun appLabel(packageName: String): String = runCatching {
         packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()

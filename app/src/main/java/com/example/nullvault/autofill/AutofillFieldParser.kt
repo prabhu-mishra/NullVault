@@ -2,6 +2,7 @@ package com.example.nullvault.autofill
 
 import android.app.assist.AssistStructure
 import android.os.Build
+import android.service.autofill.SaveInfo
 import android.text.InputType
 import android.view.View
 import android.view.autofill.AutofillId
@@ -55,6 +56,17 @@ object AutofillFieldParser {
         return LoginFields(user, password, structure.activityComponent.packageName, webDomain)
     }
 
+    /** The text typed into the view with [id], if it is in [structure]. */
+    fun textValue(structure: AssistStructure, id: AutofillId): String? {
+        fun find(node: AssistStructure.ViewNode): String? {
+            if (node.autofillId == id) return node.autofillValue?.takeIf { it.isText }?.textValue?.toString()
+            for (index in 0 until node.childCount) find(node.getChildAt(index))?.let { return it }
+            return null
+        }
+        for (index in 0 until structure.windowNodeCount) find(structure.getWindowNodeAt(index).rootViewNode)?.let { return it }
+        return null
+    }
+
     private fun classify(node: AssistStructure.ViewNode): Kind {
         node.autofillHints?.map(String::lowercase)?.let { hints ->
             if (hints.any { "password" in it }) return Kind.Password
@@ -92,4 +104,16 @@ object AutofillFieldParser {
         node.className?.contains("EditText") == true || node.htmlInfo?.tag.equals("input", ignoreCase = true)
 
     private val USER_WORDS = listOf("user", "email", "e-mail", "login", "account", "phone")
+}
+
+/** Offers to save the login after the user signs in. Without a password field there is nothing to save. */
+@RequiresApi(Build.VERSION_CODES.O)
+internal fun saveInfoFor(usernameId: AutofillId?, passwordId: AutofillId?): SaveInfo? {
+    if (passwordId == null) return null
+    val type = SaveInfo.SAVE_DATA_TYPE_PASSWORD or (if (usernameId != null) SaveInfo.SAVE_DATA_TYPE_USERNAME else 0)
+    return SaveInfo.Builder(type, arrayOf(passwordId))
+        .apply { usernameId?.let { setOptionalIds(arrayOf(it)) } }
+        // Many login screens stay on the same activity after signing in.
+        .setFlags(SaveInfo.FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE)
+        .build()
 }

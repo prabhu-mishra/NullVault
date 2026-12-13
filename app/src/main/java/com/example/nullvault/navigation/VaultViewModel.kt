@@ -25,12 +25,13 @@ import com.example.nullvault.data.model.VaultBackupData
 import com.example.nullvault.data.repository.AccountRepository
 import com.example.nullvault.data.repository.ThemeMode
 import com.example.nullvault.data.repository.VaultSettingsRepository
+import com.example.nullvault.data.repository.VaultStorageLock
+import com.example.nullvault.utils.PassphraseOptions
 import com.example.nullvault.utils.PasswordOptions
 import com.example.nullvault.utils.clearExpiredPasswordClip
 import com.example.nullvault.utils.clearPendingPasswordClip
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -43,7 +44,9 @@ import java.io.InputStream
 class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = AccountRepository(application)
     private val settings = VaultSettingsRepository(application)
-    private val storageMutex = Mutex()
+    private val storageMutex = VaultStorageLock.mutex
+    /** The repository revision this ViewModel's accounts were loaded from or last saved as. */
+    private var loadedRevision = -1L
 
     // ---- Vault state -------------------------------------------------------------------------
 
@@ -149,6 +152,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                         val now = System.currentTimeMillis()
                         val normalized = loaded.map { AiUsageTracker.advanceIfDue(it, now) }
                         if (normalized != loaded) repository.saveAccounts(normalized)
+                        loadedRevision = repository.revision()
                         normalized
                     }
                 }
@@ -184,7 +188,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 storageMutex.withLock {
-                    withContext(Dispatchers.IO) { repository.saveAccounts(updated) }
+                    withContext(Dispatchers.IO) {
+                        repository.saveAccounts(updated)
+                        loadedRevision = repository.revision()
+                    }
                 }
                 persistedAccounts = updated
                 if (!locked && writeVersion == accountWriteVersion) loadError = null
@@ -283,6 +290,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             AutoLockPolicy.shouldLock(backgroundedAt, SystemClock.elapsedRealtime(), autoLockMinutes)
         ) lockVault(manual = false)
         settings.setBackgroundedAtMillis(0L)
+        // Autofill may have saved a login while the app was in the background.
+        if (!locked && !loading && pendingAccountWrites == 0 && loadedRevision >= 0 && repository.revision() != loadedRevision) reload()
     }
 
     // ---- Settings ----------------------------------------------------------------------------
@@ -323,6 +332,18 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun updateHideInRecents(enabled: Boolean) {
         settings.setHideInRecents(enabled)
         hideInRecents = enabled
+    }
+
+    var passphraseOptions by mutableStateOf(settings.passphraseOptions())
+        private set
+    var generatorPassphraseMode by mutableStateOf(settings.generatorPassphraseMode())
+        private set
+
+    fun updatePassphrasePreferences(passphraseMode: Boolean, options: PassphraseOptions) {
+        runCatching { settings.setPassphrasePreferences(passphraseMode, options) }.onSuccess {
+            generatorPassphraseMode = passphraseMode
+            passphraseOptions = options
+        }
     }
 
     fun updatePasswordOptions(options: PasswordOptions) {
@@ -433,7 +454,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 storageMutex.withLock {
-                    withContext(Dispatchers.IO) { repository.restoreBackup(backup) }
+                    withContext(Dispatchers.IO) {
+                        repository.restoreBackup(backup)
+                        loadedRevision = repository.revision()
+                    }
                 }
                 accounts = backup.accounts
                 persistedAccounts = backup.accounts

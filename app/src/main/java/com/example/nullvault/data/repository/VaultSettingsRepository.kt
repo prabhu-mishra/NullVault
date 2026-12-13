@@ -3,6 +3,7 @@ package com.example.nullvault.data.repository
 import android.content.Context
 import android.content.SharedPreferences
 import com.example.nullvault.data.model.Account
+import com.example.nullvault.utils.PassphraseOptions
 import com.example.nullvault.utils.PasswordOptions
 import org.json.JSONArray
 
@@ -60,6 +61,30 @@ class VaultSettingsRepository(context: Context, preferencesName: String = "nullv
         numbers = preferences.getBoolean(KEY_PASSWORD_NUMBERS, true),
         symbols = preferences.getBoolean(KEY_PASSWORD_SYMBOLS, true)
     )
+
+    fun passphraseOptions(): PassphraseOptions {
+        val separator = preferences.getString(KEY_PASSPHRASE_SEPARATOR, null)
+        return PassphraseOptions(
+            wordCount = preferences.getInt(KEY_PASSPHRASE_WORDS, 5).coerceIn(PassphraseOptions.MIN_WORDS, PassphraseOptions.MAX_WORDS),
+            separator = separator?.takeIf { it in PassphraseOptions.SEPARATORS } ?: "-",
+            capitalize = preferences.getBoolean(KEY_PASSPHRASE_CAPITALIZE, true),
+            includeNumber = preferences.getBoolean(KEY_PASSPHRASE_NUMBER, true)
+        )
+    }
+
+    /** Whether the generator last produced a passphrase rather than a password. */
+    fun generatorPassphraseMode(): Boolean = preferences.getBoolean(KEY_GENERATOR_PASSPHRASE_MODE, false)
+
+    fun setPassphrasePreferences(passphraseMode: Boolean, options: PassphraseOptions) {
+        options.validate()
+        preferences.edit()
+            .putBoolean(KEY_GENERATOR_PASSPHRASE_MODE, passphraseMode)
+            .putInt(KEY_PASSPHRASE_WORDS, options.wordCount)
+            .putString(KEY_PASSPHRASE_SEPARATOR, options.separator)
+            .putBoolean(KEY_PASSPHRASE_CAPITALIZE, options.capitalize)
+            .putBoolean(KEY_PASSPHRASE_NUMBER, options.includeNumber)
+            .apply()
+    }
 
     fun setPasswordOptions(options: PasswordOptions) {
         options.validate()
@@ -131,6 +156,11 @@ class VaultSettingsRepository(context: Context, preferencesName: String = "nullv
         private const val KEY_PASSWORD_LOWER = "password_lower"
         private const val KEY_PASSWORD_NUMBERS = "password_numbers"
         private const val KEY_PASSWORD_SYMBOLS = "password_symbols"
+        private const val KEY_GENERATOR_PASSPHRASE_MODE = "generator_passphrase_mode"
+        private const val KEY_PASSPHRASE_WORDS = "passphrase_words"
+        private const val KEY_PASSPHRASE_SEPARATOR = "passphrase_separator"
+        private const val KEY_PASSPHRASE_CAPITALIZE = "passphrase_capitalize"
+        private const val KEY_PASSPHRASE_NUMBER = "passphrase_number"
         private const val KEY_CUSTOM_CATEGORIES = "custom_categories"
         private const val KEY_CATEGORY_CONFIGURATION = "category_configuration_v1"
     }

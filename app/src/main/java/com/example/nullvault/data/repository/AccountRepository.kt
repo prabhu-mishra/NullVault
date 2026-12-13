@@ -23,6 +23,11 @@ import javax.crypto.spec.GCMParameterSpec
 
 class VaultStorageException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
+/** One lock for every read-modify-write of the vault in this process (app screens and autofill). */
+object VaultStorageLock {
+    val mutex = kotlinx.coroutines.sync.Mutex()
+}
+
 /** Account fields and notes are encrypted before they are persisted. */
 class AccountRepository(
     context: Context,
@@ -62,6 +67,9 @@ class AccountRepository(
         return migrateLegacyAccounts(legacy)
     }
 
+    /** Increases on every write, so a screen holding an older copy can tell it must reload. */
+    fun revision(): Long = preferences.getLong(KEY_REVISION, 0L)
+
     @Synchronized
     @Throws(VaultStorageException::class)
     fun saveAccounts(accounts: List<Account>) {
@@ -76,6 +84,7 @@ class AccountRepository(
         if (!preferences.edit()
                 .putString(KEY_ENCRYPTED_ACCOUNTS, envelope)
                 .remove(KEY_LEGACY_ACCOUNTS)
+                .putLong(KEY_REVISION, revision() + 1)
                 .commit()
         ) {
             throw VaultStorageException("Could not save the encrypted vault. Existing data was retained.")
@@ -108,6 +117,7 @@ class AccountRepository(
             .remove(KEY_LEGACY_ACCOUNTS)
             .putString(KEY_CATEGORY_CONFIGURATION, categoriesJson)
             .putString(KEY_CUSTOM_CATEGORIES, customCategoriesJson)
+            .putLong(KEY_REVISION, revision() + 1)
             .commit()
         if (!committed) {
             throw VaultStorageException("Could not safely restore the backup. Existing vault data was retained.")
@@ -355,6 +365,7 @@ class AccountRepository(
         const val KEY_CATEGORY_CONFIGURATION = "category_configuration_v1"
         const val KEY_CUSTOM_CATEGORIES = "custom_categories"
         const val KEY_DARK_THEME = "dark"
+        const val KEY_REVISION = "accounts_revision"
         const val BACKUP_FORMAT = "nullvault-backup-v1"
         val DEFAULT_CATEGORIES = listOf("Personal", "Work", "Social", "Finance", "Shopping", "Gaming", "Other")
     }

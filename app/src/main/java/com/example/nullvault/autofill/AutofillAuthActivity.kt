@@ -67,6 +67,7 @@ class AutofillAuthActivity : FragmentActivity() {
             }
             val response = FillResponse.Builder().apply {
                 matches.take(MAX_DATASETS).forEach { addDataset(dataset(it, usernameId, passwordId)) }
+                saveInfoFor(usernameId, passwordId)?.let(::setSaveInfo)
             }.build()
             setResult(Activity.RESULT_OK, Intent().putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, response))
             finish()

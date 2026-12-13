@@ -44,6 +44,8 @@ import com.example.nullvault.data.model.CardNumbers
 import com.example.nullvault.data.model.ItemType
 import com.example.nullvault.data.model.WifiSecurity
 import com.example.nullvault.data.model.AiUsageTracker
+import com.example.nullvault.utils.PassphraseGenerator
+import com.example.nullvault.utils.PassphraseOptions
 import com.example.nullvault.utils.PasswordOptions
 import com.example.nullvault.utils.PasswordGenerator
 import com.example.nullvault.utils.PasswordHealthAnalyzer
@@ -63,6 +65,9 @@ fun AccountFormScreen(
     account: Account?,
     categories: List<String>,
     generatorDefaults: PasswordOptions,
+    passphraseDefaults: PassphraseOptions = PassphraseOptions(),
+    passphraseModeDefault: Boolean = false,
+    onPassphrasePreferencesChanged: (Boolean, PassphraseOptions) -> Unit = { _, _ -> },
     openGeneratorOnLaunch: Boolean = false,
     onCancel: () -> Unit,
     onSave: (Account) -> Unit,
@@ -222,7 +227,10 @@ fun AccountFormScreen(
                         onToggleVisibility = { passwordVisible = !passwordVisible },
                         strengthLabel = passwordStrength,
                         onGenerate = {
-                            runCatching { PasswordGenerator.generate(generatorDefaults) }
+                            runCatching {
+                                if (passphraseModeDefault) PassphraseGenerator.generate(passphraseDefaults)
+                                else PasswordGenerator.generate(generatorDefaults)
+                            }
                                 .onSuccess {
                                     password = it
                                     passwordVisible = false
@@ -399,6 +407,9 @@ fun AccountFormScreen(
     }
     if (generatorOpen) PasswordGeneratorDialog(
         defaults = generatorDefaults,
+        passphraseDefaults = passphraseDefaults,
+        passphraseModeDefault = passphraseModeDefault,
+        onPassphrasePreferencesChanged = onPassphrasePreferencesChanged,
         onDismiss = { generatorOpen = false },
         onCopy = onCopyGenerated,
         onUse = { password = it; generatorOpen = false }

@@ -50,6 +50,13 @@
         </service>
 
         <activity
+            android:name="com.example.nullvault.autofill.AutofillSaveActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/Theme.NullVault.Transparent"
+            tools:targetApi="o" />
+
+        <activity
             android:name="com.example.nullvault.autofill.AutofillAuthActivity"
             android:excludeFromRecents="true"
             android:exported="false"
