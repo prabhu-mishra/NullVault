@@ -22,6 +22,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nullvault.data.model.Account
+import com.example.nullvault.data.model.CardNumbers
+import com.example.nullvault.data.model.ItemType
 import com.example.nullvault.ui.theme.VaultRed
 import com.example.nullvault.ui.theme.VaultMuted
 
@@ -54,8 +56,17 @@ fun AccountCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    if (account.nickname.isNotBlank()) "${account.nickname} · ${account.username}"
-                    else account.username.ifBlank { account.category },
+                    when (account.itemType) {
+                        ItemType.Login -> if (account.nickname.isNotBlank()) "${account.nickname} · ${account.username}"
+                            else account.username.ifBlank { account.category }
+                        ItemType.Card -> listOfNotNull(
+                            "Card",
+                            CardNumbers.lastFour(account.cardNumber).takeIf(String::isNotEmpty)?.let { "•••• $it" },
+                            account.nickname.takeIf(String::isNotBlank)
+                        ).joinToString(" · ")
+                        ItemType.Wifi -> listOfNotNull("Wi-Fi network", account.nickname.takeIf(String::isNotBlank)).joinToString(" · ")
+                        ItemType.Note -> listOfNotNull("Secure note", account.nickname.takeIf(String::isNotBlank)).joinToString(" · ")
+                    },
                     fontSize = 12.sp,
                     color = VaultMuted,
                     maxLines = 1,

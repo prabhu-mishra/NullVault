@@ -87,7 +87,9 @@ class AccountRepositorySecurityTest {
     fun savedAccountFieldsAreEncryptedAndCanBeReadBack() {
         val preferenceName = "nullvault_cipher_test_${UUID.randomUUID()}"
         val preferences = context.getSharedPreferences(preferenceName, 0)
-        val account = Account(73, "Example", "Personal", "username-only-for-test", "password-only-for-test", "https://example.test", "Work", "notes-only-for-test", true, 100L, 200L, totpSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
+        val account = Account(73, "Example", "Personal", "username-only-for-test", "password-only-for-test", "https://example.test", "Work", "notes-only-for-test", true, 100L, 200L, totpSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            passwordUpdatedAt = 150L, passwordHistory = listOf(com.example.nullvault.data.model.PasswordHistoryEntry("old-password-only-for-test", 120L)),
+            itemType = com.example.nullvault.data.model.ItemType.Card, cardNumber = "4111 1111 1111 1111", cardSecurityCode = "737", cardPin = "2468")
         try {
             val repository = AccountRepository(context, preferenceName)
             repository.saveAccounts(listOf(account))
@@ -97,6 +99,8 @@ class AccountRepositorySecurityTest {
             assertFalse(encrypted.contains(account.password))
             assertFalse(encrypted.contains(account.notes))
             assertFalse(encrypted.contains(account.totpSecret))
+            assertFalse(encrypted.contains("old-password-only-for-test"))
+            assertFalse(encrypted.contains("4111"))
             assertEquals(account, repository.loadAccounts().single())
         } finally {
             preferences.edit().clear().commit()

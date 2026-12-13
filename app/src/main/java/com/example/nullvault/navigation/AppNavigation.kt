@@ -62,6 +62,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.nullvault.MainActivity
+import com.example.nullvault.data.model.ItemType
 import com.example.nullvault.data.repository.ThemeMode
 import com.example.nullvault.ui.components.VaultLockOverlay
 import com.example.nullvault.ui.screens.accounts.AllItemsScreen
@@ -410,12 +411,13 @@ private fun VaultContent(
                     onCopy = { label, value -> copyToClipboard(context, value, label) },
                     onCopyPassword = copyPassword,
                     onCopyTotp = { copyPasswordToClipboard(context, it, vm.clipboardCleanupEnabled, vm.clipboardTimeoutSeconds, "Code") },
+                    onCopySecret = { label, value -> copyPasswordToClipboard(context, value, vm.clipboardCleanupEnabled, vm.clipboardTimeoutSeconds, label) },
                     onClearPasswordHistory = { vm.replaceAccount(account.copy(passwordHistory = emptyList())) },
                     onUpdateTracker = vm::replaceAccount
                 )
                 if (confirmDelete) AlertDialog(
                     onDismissRequest = { confirmDelete = false },
-                    title = { Text("Delete account?") },
+                    title = { Text(if (account.itemType == ItemType.Login) "Delete account?" else "Delete ${account.itemType.label.lowercase()}?") },
                     text = { Text("${account.service}${account.nickname.takeIf(String::isNotBlank)?.let { " · $it" }.orEmpty()} will be removed from this vault.") },
                     confirmButton = {
                         TextButton(onClick = {

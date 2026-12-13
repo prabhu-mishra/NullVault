@@ -56,9 +56,10 @@ object PasswordHealthAnalyzer {
     private const val DAY_MILLIS = 24L * 60 * 60 * 1000
 
     fun isOld(account: Account, now: Long = System.currentTimeMillis()): Boolean =
-        account.password.isNotEmpty() && now - account.passwordUpdatedAt > OLD_PASSWORD_DAYS * DAY_MILLIS
+        account.hasCheckablePassword && account.password.isNotEmpty() && now - account.passwordUpdatedAt > OLD_PASSWORD_DAYS * DAY_MILLIS
 
-    fun analyze(accounts: List<Account>, now: Long = System.currentTimeMillis()): PasswordHealthReport {
+    fun analyze(allItems: List<Account>, now: Long = System.currentTimeMillis()): PasswordHealthReport {
+        val accounts = allItems.filter(Account::hasCheckablePassword)
         val quality = accounts.associate { it.id to assess(it.password) }
         val weak = accounts.filter { quality.getValue(it.id).isWeak }
         val reusedGroups = accounts.asSequence()

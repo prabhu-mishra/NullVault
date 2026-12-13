@@ -40,6 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nullvault.data.model.Account
 import com.example.nullvault.data.model.AiServiceTags
+import com.example.nullvault.data.model.CardNumbers
+import com.example.nullvault.data.model.ItemType
+import com.example.nullvault.data.model.WifiSecurity
 import com.example.nullvault.data.model.AiUsageTracker
 import com.example.nullvault.utils.PasswordOptions
 import com.example.nullvault.utils.PasswordGenerator
@@ -86,6 +89,23 @@ fun AccountFormScreen(
     var aiLimitReached by remember(account?.id) { mutableStateOf(account?.aiLimitReached ?: false) }
     var totpSecret by remember(account?.id) { mutableStateOf(account?.totpSecret.orEmpty()) }
     val totpInvalid = totpSecret.isNotBlank() && !Totp.isValid(totpSecret)
+    var itemType by remember(account?.id) { mutableStateOf(account?.itemType ?: ItemType.Login) }
+    var cardholderName by remember(account?.id) { mutableStateOf(account?.cardholderName.orEmpty()) }
+    var cardNumber by remember(account?.id) { mutableStateOf(account?.cardNumber.orEmpty()) }
+    // Digits only (MMYY); the slash is drawn by ExpiryTransformation so typing never moves the cursor.
+    var cardExpiryDigits by remember(account?.id) { mutableStateOf(account?.cardExpiry.orEmpty().filter(Char::isDigit).take(4)) }
+    val cardExpiry = formatExpiry(cardExpiryDigits)
+    var cardSecurityCode by remember(account?.id) { mutableStateOf(account?.cardSecurityCode.orEmpty()) }
+    var cardPin by remember(account?.id) { mutableStateOf(account?.cardPin.orEmpty()) }
+    var wifiSecurity by remember(account?.id) { mutableStateOf(account?.wifiSecurity?.ifBlank { null } ?: WifiSecurity.options.first()) }
+    var wifiSecurityMenuExpanded by remember { mutableStateOf(false) }
+    val isLogin = itemType == ItemType.Login
+    val nameLabel = when (itemType) {
+        ItemType.Login -> "Service Name"
+        ItemType.Note -> "Title"
+        ItemType.Card -> "Card name"
+        ItemType.Wifi -> "Network name (SSID)"
+    }
     val context = LocalContext.current
     val passwordStrength = remember(password) { PasswordHealthAnalyzer.strengthLabel(password) }
 
@@ -97,21 +117,44 @@ fun AccountFormScreen(
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("‹", Modifier.clickable(onClick = onCancel).padding(end = 14.dp), color = MaterialTheme.colorScheme.onBackground, fontSize = 30.sp)
             Column(Modifier.weight(1f)) {
-                Text(if (account == null) "New account" else "Edit account", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-                Text("Personal vault · Account details", fontSize = 12.sp, color = VaultMuted)
+                Text(
+                    when {
+                        isLogin -> if (account == null) "New account" else "Edit account"
+                        else -> "${if (account == null) "New" else "Edit"} ${itemType.label.lowercase()}"
+                    },
+                    fontSize = 21.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                Text("Personal vault · ${itemType.label}", fontSize = 12.sp, color = VaultMuted)
             }
             Text(if (favorite) "★" else "☆", Modifier.clickable { favorite = !favorite }, color = VaultRed, fontSize = 24.sp)
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (account == null) item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ItemType.entries.forEach { type ->
+                        FilterChip(
+                            selected = itemType == type,
+                            onClick = { itemType = type },
+                            label = { Text(type.label, fontSize = 11.sp, maxLines = 1, softWrap = false) },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VaultRed, selectedLabelColor = Color.White)
+                        )
+                    }
+                }
+            }
             item {
-                SettingsSection("ACCOUNT DETAILS") {
+                SettingsSection(if (isLogin) "ACCOUNT DETAILS" else itemType.label.uppercase()) {
                     VaultTextField(
-                        "Service Name",
+                        nameLabel,
                         service,
                         { service = it },
-                        hint = "Website or app name"
+                        hint = when (itemType) {
+                            ItemType.Login -> "Website or app name"
+                            ItemType.Note -> "What this note is about"
+                            ItemType.Card -> "e.g. Personal Visa"
+                            ItemType.Wifi -> "Name shown in Wi-Fi settings"
+                        }
                     )
-                    if (service.isNotBlank() || url.isNotBlank()) {
+                    if (isLogin && (service.isNotBlank() || url.isNotBlank())) {
                         Row(
                             Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -127,8 +170,36 @@ fun AccountFormScreen(
                         { nickname = it },
                         hint = "Optional name to distinguish accounts"
                     )
-                    VaultTextField("Username or email", username, { username = it }, keyboardType = KeyboardType.Email)
-                    VaultTextField("Login URL", url, { url = it }, keyboardType = KeyboardType.Uri)
+                    if (isLogin) {
+                        VaultTextField("Username or email", username, { username = it }, keyboardType = KeyboardType.Email)
+                        VaultTextField("Login URL", url, { url = it }, keyboardType = KeyboardType.Uri)
+                    }
+                    if (itemType == ItemType.Card) {
+                        VaultTextField("Cardholder name", cardholderName, { cardholderName = it })
+                        VaultTextField("Card number", cardNumber, { cardNumber = it.filter { c -> c.isDigit() || c == ' ' }.take(23) }, keyboardType = KeyboardType.Number, secret = true)
+                        if (cardNumber.isNotBlank() && !CardNumbers.isValid(cardNumber)) {
+                            Text("This card number doesn't pass the checksum. Check for typos.", color = VaultRed, fontSize = 12.sp)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            VaultTextField("Expiry (MM/YY)", cardExpiryDigits, { cardExpiryDigits = it.filter(Char::isDigit).take(4) }, Modifier.weight(1f), keyboardType = KeyboardType.Number, hint = "MM/YY", visualTransformation = ExpiryTransformation)
+                            VaultTextField("CVV", cardSecurityCode, { cardSecurityCode = it.filter(Char::isDigit).take(4) }, Modifier.weight(1f), keyboardType = KeyboardType.Number, secret = true)
+                        }
+                        if (cardExpiryDigits.length == 4 && !CardNumbers.isValidExpiry(cardExpiry)) {
+                            Text("Use the MM/YY format, e.g. 08/29.", color = VaultRed, fontSize = 12.sp)
+                        }
+                        VaultTextField("PIN", cardPin, { cardPin = it.filter(Char::isDigit).take(12) }, keyboardType = KeyboardType.Number, secret = true)
+                    }
+                    if (itemType == ItemType.Wifi) {
+                        Text("SECURITY", fontSize = 11.sp, color = VaultMuted)
+                        androidx.compose.foundation.layout.Box {
+                            OutlinedButton(onClick = { wifiSecurityMenuExpanded = true }) { Text(wifiSecurity) }
+                            DropdownMenu(expanded = wifiSecurityMenuExpanded, onDismissRequest = { wifiSecurityMenuExpanded = false }) {
+                                WifiSecurity.options.forEach { option ->
+                                    DropdownMenuItem(text = { Text(option) }, onClick = { wifiSecurity = option; wifiSecurityMenuExpanded = false })
+                                }
+                            }
+                        }
+                    }
                     Text("CATEGORY", fontSize = 11.sp, color = VaultMuted)
                     androidx.compose.foundation.layout.Box {
                         OutlinedButton(onClick = { categoryMenuExpanded = true }) {
@@ -142,8 +213,8 @@ fun AccountFormScreen(
                     }
                 }
             }
-            item {
-                SettingsSection("PASSWORD") {
+            if (isLogin || itemType == ItemType.Wifi) item {
+                SettingsSection(if (isLogin) "PASSWORD" else "WI-FI PASSWORD") {
                     PasswordField(
                         value = password,
                         onValueChange = { password = it; passwordGenerationError = false },
@@ -165,7 +236,7 @@ fun AccountFormScreen(
                     }
                 }
             }
-            item {
+            if (isLogin) item {
                 SettingsSection("TWO-FACTOR CODE · OPTIONAL") {
                     VaultTextField(
                         "Authenticator setup key",
@@ -182,8 +253,8 @@ fun AccountFormScreen(
                     )
                 }
             }
-            item { SettingsSection("NOTES") { VaultTextField("Secure notes", notes, { notes = it }, multiline = true) } }
-            item {
+            item { SettingsSection("NOTES") { VaultTextField(if (itemType == ItemType.Note) "Note" else "Secure notes", notes, { notes = it }, multiline = true) } }
+            if (isLogin) item {
                 SettingsSection("AI SERVICE TRACKER · OPTIONAL") {
                     Text("Provider tags · separate from category", fontSize = 12.sp, color = VaultMuted)
                     AiServiceTags.providers.chunked(2).forEach { rowTags ->
@@ -268,7 +339,7 @@ fun AccountFormScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(favorite, { favorite = it }, colors = CheckboxDefaults.colors(checkedColor = VaultRed))
                     Text("Add to favorites", color = MaterialTheme.colorScheme.onBackground)
-                    if (showValidation) Text("  Service name required", color = VaultRed, fontSize = 12.sp)
+                    if (showValidation) Text("  ${nameLabel.substringBefore(" (")} required", color = VaultRed, fontSize = 12.sp)
                 }
             }
         }
@@ -277,7 +348,7 @@ fun AccountFormScreen(
             Button(
                 onClick = {
                     showValidation = service.isBlank()
-                    if (!showValidation && !totpInvalid) {
+                    if (!showValidation && !(isLogin && totpInvalid)) {
                         val now = System.currentTimeMillis()
                         val canonicalAiTags = AiServiceTags.normalize(aiServiceTags)
                         val trackerEnabled = canonicalAiTags.isNotEmpty() && aiTrackingEnabled
@@ -291,7 +362,7 @@ fun AccountFormScreen(
                             trackerEnabled -> aiNextResetAtMillis ?: savedResetDay?.let { AiUsageTracker.nextResetAtMillis(it, now) }
                             else -> aiNextResetAtMillis
                         }
-                        onSave(Account(
+                        onSave(itemFieldsFor(itemType, Account(
                             id = account?.id ?: now,
                             service = service.trim(),
                             nickname = nickname.trim(),
@@ -309,8 +380,15 @@ fun AccountFormScreen(
                             aiResetDay = savedResetDay,
                             aiNextResetAtMillis = savedNextReset,
                             aiLimitReached = canonicalAiTags.isNotEmpty() && aiLimitReached,
-                            totpSecret = totpSecret.trim()
-                        ))
+                            totpSecret = totpSecret.trim(),
+                            itemType = itemType,
+                            cardholderName = cardholderName.trim(),
+                            cardNumber = CardNumbers.formatted(cardNumber),
+                            cardExpiry = cardExpiry.trim(),
+                            cardSecurityCode = cardSecurityCode,
+                            cardPin = cardPin,
+                            wifiSecurity = wifiSecurity
+                        )))
                     }
                 },
                 modifier = Modifier.weight(1f).height(48.dp),
@@ -325,4 +403,32 @@ fun AccountFormScreen(
         onCopy = onCopyGenerated,
         onUse = { password = it; generatorOpen = false }
     )
+}
+
+/** Drops fields that don't belong to [type], e.g. if the type was switched while filling in a new item. */
+internal fun itemFieldsFor(type: ItemType, item: Account): Account {
+    val noAi = item.copy(aiServiceTags = emptyList(), aiUsageTrackingEnabled = false, aiResetDay = null, aiNextResetAtMillis = null, aiLimitReached = false)
+    val noCard = { a: Account -> a.copy(cardholderName = "", cardNumber = "", cardExpiry = "", cardSecurityCode = "", cardPin = "") }
+    return when (type) {
+        ItemType.Login -> noCard(item).copy(wifiSecurity = "")
+        ItemType.Note -> noCard(noAi).copy(username = "", password = "", url = "", totpSecret = "", wifiSecurity = "")
+        ItemType.Card -> noAi.copy(username = "", password = "", url = "", totpSecret = "", wifiSecurity = "")
+        ItemType.Wifi -> noCard(noAi).copy(username = "", url = "", totpSecret = "")
+    }
+}
+
+/** "0829" -> "08/29"; shorter input is returned as typed. */
+internal fun formatExpiry(digits: String): String =
+    if (digits.length > 2) "${digits.take(2)}/${digits.drop(2)}" else digits
+
+/** Shows MMYY digits as MM/YY, mapping cursor positions across the inserted slash. */
+private object ExpiryTransformation : androidx.compose.ui.text.input.VisualTransformation {
+    override fun filter(text: androidx.compose.ui.text.AnnotatedString): androidx.compose.ui.text.input.TransformedText {
+        val formatted = formatExpiry(text.text)
+        val mapping = object : androidx.compose.ui.text.input.OffsetMapping {
+            override fun originalToTransformed(offset: Int) = if (offset > 2 && text.length > 2) offset + 1 else offset
+            override fun transformedToOriginal(offset: Int) = if (offset > 2 && text.length > 2) offset - 1 else offset
+        }
+        return androidx.compose.ui.text.input.TransformedText(androidx.compose.ui.text.AnnotatedString(formatted), mapping)
+    }
 }

@@ -84,7 +84,7 @@ fun OverviewScreen(
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetricCard("ACCOUNTS", accounts.size.toString(), "Saved logins", Modifier.weight(1f))
+                MetricCard("ITEMS", accounts.size.toString(), "In your vault", Modifier.weight(1f))
                 MetricCard("FAVORITES", favoriteCount.toString(), "Quick access", Modifier.weight(1f))
             }
         }
@@ -177,7 +177,7 @@ private fun PasswordHealthCard(report: PasswordHealthReport) {
                 }
                 Text("LOCAL", fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = VaultRed)
             }
-            Text("${report.totalChecked} accounts checked · no breach lookup", color = VaultMuted, fontSize = 12.sp)
+            Text("${report.totalChecked} passwords checked · no breach lookup", color = VaultMuted, fontSize = 12.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HealthMetric("STRONG", report.strongCount, Modifier.weight(1f))
                 HealthMetric("NEEDS WORK", report.weakCount, Modifier.weight(1f))

@@ -7,6 +7,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import com.example.nullvault.data.model.Account
 import com.example.nullvault.data.model.AiServiceTags
+import com.example.nullvault.data.model.ItemType
 import com.example.nullvault.data.model.PasswordHistoryEntry
 import com.example.nullvault.data.model.VaultBackupData
 import com.example.nullvault.utils.EncryptedBackup
@@ -245,7 +246,14 @@ class AccountRepository(
                     (0 until history.length()).mapNotNull { history.optJSONObject(it) }.map { entry ->
                         PasswordHistoryEntry(entry.getString("password"), entry.optLong("replacedAt", 0L))
                     }
-                }.orEmpty()
+                }.orEmpty(),
+                itemType = ItemType.fromName(item.optString("itemType").takeIf(String::isNotBlank)),
+                cardholderName = item.optString("cardholderName"),
+                cardNumber = item.optString("cardNumber"),
+                cardExpiry = item.optString("cardExpiry"),
+                cardSecurityCode = item.optString("cardSecurityCode"),
+                cardPin = item.optString("cardPin"),
+                wifiSecurity = item.optString("wifiSecurity")
             )
         }
     }
@@ -273,6 +281,13 @@ class AccountRepository(
                     .put("aiLimitReached", account.aiLimitReached)
                     .put("totpSecret", account.totpSecret)
                     .put("passwordUpdatedAt", account.passwordUpdatedAt)
+                    .put("itemType", account.itemType.name)
+                    .put("cardholderName", account.cardholderName)
+                    .put("cardNumber", account.cardNumber)
+                    .put("cardExpiry", account.cardExpiry)
+                    .put("cardSecurityCode", account.cardSecurityCode)
+                    .put("cardPin", account.cardPin)
+                    .put("wifiSecurity", account.wifiSecurity)
                     .put("passwordHistory", JSONArray().apply {
                         account.passwordHistory.forEach { entry ->
                             put(JSONObject().put("password", entry.password).put("replacedAt", entry.replacedAt))

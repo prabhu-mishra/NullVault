@@ -27,8 +27,59 @@ data class Account(
     /** When the password last changed; separate from [updatedAt], which any edit or favorite toggle bumps. */
     val passwordUpdatedAt: Long = createdAt,
     /** Previous passwords, newest first, at most [PasswordHistory.MAX_ENTRIES]. */
-    val passwordHistory: List<PasswordHistoryEntry> = emptyList()
-)
+    val passwordHistory: List<PasswordHistoryEntry> = emptyList(),
+    /** What kind of item this is; records saved before item types existed are logins. */
+    val itemType: ItemType = ItemType.Login,
+    val cardholderName: String = "",
+    val cardNumber: String = "",
+    /** MM/YY as entered. */
+    val cardExpiry: String = "",
+    val cardSecurityCode: String = "",
+    val cardPin: String = "",
+    /** Wi-Fi security label, e.g. "WPA/WPA2/WPA3". The network name is [service]; the key is [password]. */
+    val wifiSecurity: String = ""
+) {
+    /** Whether [password] is a secret the health checks should look at. */
+    val hasCheckablePassword: Boolean get() = itemType == ItemType.Login || itemType == ItemType.Wifi
+}
+
+enum class ItemType(val label: String, val pluralLabel: String) {
+    Login("Login", "Logins"),
+    Note("Secure note", "Notes"),
+    Card("Card", "Cards"),
+    Wifi("Wi-Fi", "Wi-Fi");
+
+    companion object {
+        fun fromName(name: String?): ItemType = entries.firstOrNull { it.name == name } ?: Login
+    }
+}
+
+object CardNumbers {
+    fun digits(number: String): String = number.filter(Char::isDigit)
+
+    fun lastFour(number: String): String = digits(number).takeLast(4)
+
+    /** Groups of four for display, e.g. "4111 1111 1111 1111". */
+    fun formatted(number: String): String = digits(number).chunked(4).joinToString(" ")
+
+    /** Luhn checksum, used only to warn about typos. */
+    fun isValid(number: String): Boolean {
+        val digits = digits(number)
+        if (digits.length !in 12..19) return false
+        val sum = digits.reversed().mapIndexed { index, char ->
+            val value = char - '0'
+            if (index % 2 == 1) (value * 2).let { if (it > 9) it - 9 else it } else value
+        }.sum()
+        return sum % 10 == 0
+    }
+
+    fun isValidExpiry(expiry: String): Boolean =
+        Regex("^(0[1-9]|1[0-2])/\\d{2}$").matches(expiry.trim())
+}
+
+object WifiSecurity {
+    val options = listOf("WPA/WPA2/WPA3", "WEP", "None")
+}
 
 data class PasswordHistoryEntry(val password: String, val replacedAt: Long)
 

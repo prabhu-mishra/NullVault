@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.example.nullvault.data.model.Account
 import com.example.nullvault.data.model.AccountFilters
 import com.example.nullvault.data.model.AccountSort
+import com.example.nullvault.data.model.ItemType
 import com.example.nullvault.data.model.filterAndSortAccounts
 import com.example.nullvault.ui.components.AccountCard
 import com.example.nullvault.ui.components.EmptyVaultIllustration
@@ -73,14 +74,14 @@ fun AllItemsScreen(
     var sortMenuExpanded by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("All accounts", fontSize = 23.sp, color = MaterialTheme.colorScheme.onBackground)
-            Text("${accounts.size} saved accounts", fontSize = 13.sp, color = VaultMuted)
+            Text("All items", fontSize = 23.sp, color = MaterialTheme.colorScheme.onBackground)
+            Text("${accounts.size} saved ${if (accounts.size == 1) "item" else "items"}", fontSize = 13.sp, color = VaultMuted)
         }
         OutlinedTextField(
             value = filters.query,
             onValueChange = { onFiltersChange(filters.copy(query = it)) },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Search accounts, usernames…", color = VaultMuted) },
+            placeholder = { Text("Search items, usernames…", color = VaultMuted) },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = VaultRed, unfocusedBorderColor = MaterialTheme.colorScheme.outline),
@@ -108,8 +109,19 @@ fun AllItemsScreen(
                 colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VaultRed, selectedLabelColor = Color.White)
             )
         }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            (listOf<ItemType?>(null) + ItemType.entries).forEach { type ->
+                FilterChip(
+                    selected = filters.itemType == type,
+                    onClick = { onFiltersChange(filters.copy(itemType = type)) },
+                    label = { Text(type?.pluralLabel ?: "All types", fontSize = 11.sp) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VaultRed, selectedLabelColor = Color.White)
+                )
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${filtered.size} accounts", Modifier.weight(1f), color = VaultMuted, fontSize = 13.sp)
+            Text("${filtered.size} ${if (filtered.size == 1) "item" else "items"}", Modifier.weight(1f), color = VaultMuted, fontSize = 13.sp)
             Box {
                 TextButton(onClick = { sortMenuExpanded = true }) {
                     Text("${filters.sort.label}  ▾", color = MaterialTheme.colorScheme.onBackground, fontSize = 12.sp)
@@ -123,8 +135,8 @@ fun AllItemsScreen(
                     }
                 }
             }
-            if (filters.query.isNotBlank() || filters.category != "All" || filters.favoritesOnly) {
-                TextButton(onClick = { onFiltersChange(filters.copy(query = "", category = "All", favoritesOnly = false)) }) {
+            if (filters.query.isNotBlank() || filters.category != "All" || filters.favoritesOnly || filters.itemType != null) {
+                TextButton(onClick = { onFiltersChange(filters.copy(query = "", category = "All", favoritesOnly = false, itemType = null)) }) {
                     Text("Clear filters", color = VaultRed, fontSize = 12.sp)
                 }
             }
@@ -151,7 +163,7 @@ fun AllItemsScreen(
         }
         if (accounts.isNotEmpty()) {
             Button(onClick = onAddAccount, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).height(50.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = VaultRed)) {
-                Text("＋  Add account")
+                Text("＋  Add item")
             }
         }
     }

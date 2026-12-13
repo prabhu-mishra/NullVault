@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nullvault.data.model.Account
 import com.example.nullvault.data.model.AiUsageTracker
+import com.example.nullvault.data.model.CardNumbers
+import com.example.nullvault.data.model.ItemType
 import com.example.nullvault.data.model.PasswordHistoryEntry
 import com.example.nullvault.ui.components.ServiceIcon
 import com.example.nullvault.ui.components.VaultCard
@@ -74,6 +76,7 @@ fun AccountDetailsScreen(
     onCopy: (label: String, value: String) -> Unit,
     onCopyPassword: (String) -> Unit,
     onCopyTotp: (String) -> Unit,
+    onCopySecret: (label: String, value: String) -> Unit,
     onClearPasswordHistory: () -> Unit,
     onUpdateTracker: (Account) -> Unit,
     modifier: Modifier = Modifier
@@ -111,49 +114,45 @@ fun AccountDetailsScreen(
             }
         }
 
-        VaultCard(Modifier.fillMaxWidth()) {
-            Text("ACCOUNT INFORMATION", fontSize = 11.sp, letterSpacing = 1.2.sp, color = VaultRed, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
-            Spacer(Modifier.height(8.dp))
-            if (!hasUsername && !hasPassword && !hasWebsite) {
-                Text("No login details have been added yet.", color = VaultMuted, fontSize = 13.sp)
-            }
-            if (hasUsername) {
-                CopyableDetailRow(usernameLabel, account.username, "Copy $usernameLabel") {
-                    onCopy(usernameLabel, account.username)
-                }
-            }
-            if (hasUsername && (hasPassword || hasWebsite)) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            if (hasPassword) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).padding(vertical = 9.dp)) {
-                        Text("PASSWORD", fontSize = 11.sp, color = VaultMuted)
-                        Text(
-                            if (passwordVisible) account.password else "••••••••••",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 15.sp,
-                            maxLines = if (passwordVisible) 2 else 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+        when (account.itemType) {
+            ItemType.Card -> VaultCard(Modifier.fillMaxWidth()) {
+                SectionLabel("CARD")
+                Spacer(Modifier.height(8.dp))
+                val rows = buildList<@Composable () -> Unit> {
+                    if (account.cardholderName.isNotBlank()) add { CopyableDetailRow("Cardholder", account.cardholderName, "Copy cardholder name") { onCopy("Cardholder name", account.cardholderName) } }
+                    if (account.cardNumber.isNotBlank()) add {
+                        SecretDetailRow("Card number", CardNumbers.formatted(account.cardNumber), "•••• ${CardNumbers.lastFour(account.cardNumber)}") {
+                            onCopySecret("Card number", CardNumbers.digits(account.cardNumber))
+                        }
                     }
-                    TextButton(onClick = { passwordVisible = !passwordVisible }) {
-                        AnimatedContent(
-                            targetState = passwordVisible,
-                            transitionSpec = { fadeIn(tween(130)) + slideInVertically(tween(130)) { it / 4 } togetherWith fadeOut(tween(100)) },
-                            label = "password-reveal"
-                        ) { shown -> Text(if (shown) "HIDE" else "SHOW", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = VaultRed) }
+                    if (account.cardExpiry.isNotBlank()) add { CopyableDetailRow("Expires", account.cardExpiry, "Copy expiry date") { onCopy("Expiry date", account.cardExpiry) } }
+                    if (account.cardSecurityCode.isNotBlank()) add { SecretDetailRow("CVV", account.cardSecurityCode) { onCopySecret("CVV", account.cardSecurityCode) } }
+                    if (account.cardPin.isNotBlank()) add { SecretDetailRow("PIN", account.cardPin) { onCopySecret("PIN", account.cardPin) } }
+                }
+                if (rows.isEmpty()) Text("No card details have been added yet.", color = VaultMuted, fontSize = 13.sp)
+                rows.forEachIndexed { index, row ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    row()
+                }
+            }
+            ItemType.Wifi -> VaultCard(Modifier.fillMaxWidth()) {
+                SectionLabel("WI-FI NETWORK")
+                Spacer(Modifier.height(8.dp))
+                CopyableDetailRow("Network name", account.service, "Copy network name") { onCopy("Network name", account.service) }
+                if (account.password.isNotBlank()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    SecretDetailRow("Password", account.password) { onCopyPassword(account.password) }
+                }
+                if (account.wifiSecurity.isNotBlank()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    Column(Modifier.padding(vertical = 9.dp)) {
+                        Text("SECURITY", fontSize = 11.sp, color = VaultMuted)
+                        Text(account.wifiSecurity, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp)
                     }
-                    CopyIconButton("Copy password") { onCopyPassword(account.password) }
                 }
             }
-            if (hasPassword && hasWebsite) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            if (hasWebsite) {
-                CopyableDetailRow("Website", account.url, "Copy website", maxLines = 2) {
-                    onCopy("Website", account.url)
-                }
-            }
-            if (hasWebsite && websiteUri == null) {
-                Text("This website address cannot be opened as a web link.", color = VaultMuted, fontSize = 11.sp)
-            }
+            ItemType.Note -> Unit
+            ItemType.Login -> LoginInformationCard(account, usernameLabel, hasUsername, hasPassword, hasWebsite, websiteUri, passwordVisible, { passwordVisible = !passwordVisible }, onCopy, onCopyPassword)
         }
 
         TotpCard(account.totpSecret, onCopyTotp)
@@ -238,6 +237,86 @@ fun AccountDetailsScreen(
                     .onFailure { Toast.makeText(context, "No browser is available to open this website.", Toast.LENGTH_SHORT).show() }
             }) { Text("Open Website", color = VaultRed) }
         }
+    }
+}
+
+@Composable
+private fun LoginInformationCard(
+    account: Account,
+    usernameLabel: String,
+    hasUsername: Boolean,
+    hasPassword: Boolean,
+    hasWebsite: Boolean,
+    websiteUri: Uri?,
+    passwordVisible: Boolean,
+    onTogglePassword: () -> Unit,
+    onCopy: (label: String, value: String) -> Unit,
+    onCopyPassword: (String) -> Unit
+) {
+    VaultCard(Modifier.fillMaxWidth()) {
+        Text("ACCOUNT INFORMATION", fontSize = 11.sp, letterSpacing = 1.2.sp, color = VaultRed, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
+        Spacer(Modifier.height(8.dp))
+        if (!hasUsername && !hasPassword && !hasWebsite) {
+            Text("No login details have been added yet.", color = VaultMuted, fontSize = 13.sp)
+        }
+        if (hasUsername) {
+            CopyableDetailRow(usernameLabel, account.username, "Copy $usernameLabel") {
+                onCopy(usernameLabel, account.username)
+            }
+        }
+        if (hasUsername && (hasPassword || hasWebsite)) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        if (hasPassword) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(vertical = 9.dp)) {
+                    Text("PASSWORD", fontSize = 11.sp, color = VaultMuted)
+                    Text(
+                        if (passwordVisible) account.password else "••••••••••",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 15.sp,
+                        maxLines = if (passwordVisible) 2 else 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                TextButton(onClick = onTogglePassword) {
+                    AnimatedContent(
+                        targetState = passwordVisible,
+                        transitionSpec = { fadeIn(tween(130)) + slideInVertically(tween(130)) { it / 4 } togetherWith fadeOut(tween(100)) },
+                        label = "password-reveal"
+                    ) { shown -> Text(if (shown) "HIDE" else "SHOW", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = VaultRed) }
+                }
+                CopyIconButton("Copy password") { onCopyPassword(account.password) }
+            }
+        }
+        if (hasPassword && hasWebsite) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        if (hasWebsite) {
+            CopyableDetailRow("Website", account.url, "Copy website", maxLines = 2) {
+                onCopy("Website", account.url)
+            }
+        }
+        if (hasWebsite && websiteUri == null) {
+            Text("This website address cannot be opened as a web link.", color = VaultMuted, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text, fontSize = 11.sp, letterSpacing = 1.2.sp, color = VaultRed, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
+}
+
+/** A masked value with SHOW/HIDE and copy. [masked] defaults to dots. */
+@Composable
+private fun SecretDetailRow(label: String, value: String, masked: String = "••••••••••", onCopy: () -> Unit) {
+    var visible by remember(value) { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(vertical = 9.dp)) {
+            Text(label.uppercase(), fontSize = 11.sp, color = VaultMuted)
+            Text(if (visible) value else masked, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        TextButton(onClick = { visible = !visible }) {
+            Text(if (visible) "HIDE" else "SHOW", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = VaultRed)
+        }
+        CopyIconButton("Copy ${if (label.all { it.isUpperCase() }) label else label.lowercase()}", onCopy)
     }
 }
 
