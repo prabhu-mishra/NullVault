@@ -26,44 +26,15 @@ Android users can download the latest APK from [GitHub Releases](https://github.
 
 ## Screenshots
 
-<details>
-<summary>Overview</summary>
+The items shown are demo data.
 
-![NullVault Overview screen](screenshots/overView_Screen.png)
+| Overview | All items | Item details | Generator |
+| :---: | :---: | :---: | :---: |
+| <img src="screenshots/overview.png" alt="Overview with password health and favorites" width="200"> | <img src="screenshots/all_items.png" alt="All items with search and filters" width="200"> | <img src="screenshots/item_details.png" alt="Login details with a two-factor code" width="200"> | <img src="screenshots/generator.png" alt="Password generator options" width="200"> |
 
-</details>
-
-<details>
-<summary>All Items</summary>
-
-| All Items | All Items with accounts |
-| --- | --- |
-| ![All Items screen](screenshots/All_Items.png) | ![All Items with accounts](screenshots/All_ItemsInclude.png) |
-
-</details>
-
-<details>
-<summary>Create New Account</summary>
-
-![Create a new account](screenshots/Create_New_Account.png)
-
-</details>
-
-<details>
-<summary>Passphrase Generator</summary>
-
-![Passphrase Generator screen](screenshots/Passphrase_Generator.png)
-
-</details>
-
-<details>
-<summary>Settings</summary>
-
-| Settings | Settings, continued |
-| --- | --- |
-| ![Settings screen, first view](screenshots/Settings_1.png) | ![Settings screen, second view](screenshots/Settings_2.png) |
-
-</details>
+| Glass effect | Light theme | Settings | About |
+| :---: | :---: | :---: | :---: |
+| <img src="screenshots/appearance_glass.png" alt="Accent colors and glass styles" width="200"> | <img src="screenshots/all_items_light.png" alt="All items in the light theme" width="200"> | <img src="screenshots/settings.png" alt="Settings list" width="200"> | <img src="screenshots/about.png" alt="About screen with updates, releases and documentation" width="200"> |
 
 ## Technology
 
