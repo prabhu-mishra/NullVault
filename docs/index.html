@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NullVault: a password manager with no internet access</title>
+<meta name="description" content="NullVault keeps your logins, cards and notes encrypted on your Android device. It has no internet permission. Free and open source.">
+<meta name="theme-color" content="#060B12">
+<link rel="canonical" href="https://prabhu-mishra.github.io/NullVault/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="NullVault: a password manager with no internet access">
+<meta property="og:description" content="Logins, cards and notes, encrypted on your Android device. Free and open source.">
+<meta property="og:url" content="https://prabhu-mishra.github.io/NullVault/">
+<meta property="og:image" content="https://prabhu-mishra.github.io/NullVault/img/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/inter_bold.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter_regular.ttf)}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(fonts/inter_semibold.ttf)}
+@font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(fonts/inter_bold.ttf)}
+
+/* Registered, so a new glass style fades in instead of jumping. */
+@property --base{syntax:"<color>";inherits:true;initial-value:#060b12}
+@property --g1{syntax:"<color>";inherits:true;initial-value:#0b2b3e}
+@property --g2{syntax:"<color>";inherits:true;initial-value:#101f44}
+@property --g3{syntax:"<color>";inherits:true;initial-value:#092d31}
+@property --accent{syntax:"<color>";inherits:true;initial-value:#e64f54}
+
+:root{
+  --base:#060b12;--g1:#0b2b3e;--g2:#101f44;--g3:#092d31;--accent:#e64f54;
+  --text:#ededee;--muted:#b3b7be;--on-accent:#0a0a0b;
+  --accent-text:color-mix(in srgb,var(--accent) 66%,#fff);
+  --card:rgb(255 255 255/.055);--raised:rgb(255 255 255/.07);
+  --edge-top:rgb(255 255 255/.17);--edge-bottom:rgb(255 255 255/.03);
+  --solid:color-mix(in srgb,var(--text) 93%,transparent);--on-solid:#0a0a0b;
+  --wide:1120px;
+  transition:--base .6s,--g1 .6s,--g2 .6s,--g3 .6s,--accent .4s;
+  color-scheme:dark;scroll-behavior:smooth;scroll-padding-top:88px;
+}
+[data-theme=light]{
+  --text:#17181a;--muted:#424549;--on-accent:#fff;
+  --accent-text:color-mix(in srgb,var(--accent) 74%,#000);
+  --card:rgb(255 255 255/.55);--raised:rgb(0 0 0/.055);
+  --edge-top:rgb(255 255 255/.95);--edge-bottom:rgb(255 255 255/.35);--on-solid:#fff;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;font:400 1.0625rem/1.6 Inter,system-ui,sans-serif;color:var(--text);background:var(--base);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.glow{background:
+  radial-gradient(circle at 10% 2%,var(--g1),transparent 58%),
+  radial-gradient(circle at 102% 42%,var(--g2),transparent 58%),
+  radial-gradient(circle at 20% 100%,var(--g3),transparent 58%),var(--base)}
+body>.glow{position:fixed;inset:0;z-index:-1}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
+h1,h2,h3{text-wrap:balance;letter-spacing:-.025em;line-height:1.1}
+h1{font-size:clamp(2.6rem,6.2vw,4.5rem);line-height:1.02;letter-spacing:-.04em}
+h2{font-size:clamp(1.8rem,3.6vw,2.6rem)}
+h3{font-size:1.0625rem;font-weight:600;letter-spacing:-.01em;line-height:1.35}
+p{text-wrap:pretty}
+a{color:inherit}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:3px}
+.wrap{width:min(var(--wide),100% - 40px);margin-inline:auto}
+section{padding-block:clamp(52px,7vw,84px)}
+.lead{color:var(--muted);max-width:56ch;margin-top:16px}
+
+/* A see-through card with a lit top edge, as in the app. */
+.glass{position:relative;background:var(--card);border-radius:22px}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(var(--edge-top),var(--edge-bottom));
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.group{display:grid;gap:2px}
+.group>.glass{border-radius:6px}
+.group>.glass:first-child{border-radius:22px 22px 6px 6px}
+.group>.glass:last-child{border-radius:6px 6px 22px 22px}
+.wave{display:grid;place-items:center;flex:none;width:44px;height:44px;background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent-text)}
+:root{--w4:polygon(50.0% 0.0%,57.7% 1.7%,64.3% 6.1%,69.4% 11.9%,73.5% 17.6%,77.6% 22.4%,82.4% 26.5%,88.1% 30.6%,93.9% 35.7%,98.3% 42.3%,100.0% 50.0%,98.3% 57.7%,93.9% 64.3%,88.1% 69.4%,82.4% 73.5%,77.6% 77.6%,73.5% 82.4%,69.4% 88.1%,64.3% 93.9%,57.7% 98.3%,50.0% 100.0%,42.3% 98.3%,35.7% 93.9%,30.6% 88.1%,26.5% 82.4%,22.4% 77.6%,17.6% 73.5%,11.9% 69.4%,6.1% 64.3%,1.7% 57.7%,0.0% 50.0%,1.7% 42.3%,6.1% 35.7%,11.9% 30.6%,17.6% 26.5%,22.4% 22.4%,26.5% 17.6%,30.6% 11.9%,35.7% 6.1%,42.3% 1.7%);--w6:polygon(50.0% 0.0%,55.2% 1.0%,59.9% 3.6%,63.9% 7.1%,67.6% 10.5%,71.2% 13.2%,75.4% 15.0%,80.2% 16.5%,85.2% 18.3%,89.9% 21.0%,93.3% 25.0%,95.0% 30.0%,95.1% 35.3%,94.1% 40.6%,93.0% 45.5%,92.5% 50.0%,93.0% 54.5%,94.1% 59.4%,95.1% 64.7%,95.0% 70.0%,93.3% 75.0%,89.9% 79.0%,85.2% 81.7%,80.2% 83.5%,75.4% 85.0%,71.2% 86.8%,67.6% 89.5%,63.9% 92.9%,59.9% 96.4%,55.2% 99.0%,50.0% 100.0%,44.8% 99.0%,40.1% 96.4%,36.1% 92.9%,32.4% 89.5%,28.8% 86.8%,24.6% 85.0%,19.8% 83.5%,14.8% 81.7%,10.1% 79.0%,6.7% 75.0%,5.0% 70.0%,4.9% 64.7%,5.9% 59.4%,7.0% 54.5%,7.5% 50.0%,7.0% 45.5%,5.9% 40.6%,4.9% 35.3%,5.0% 30.0%,6.7% 25.0%,10.1% 21.0%,14.8% 18.3%,19.8% 16.5%,24.6% 15.0%,28.8% 13.2%,32.4% 10.5%,36.1% 7.1%,40.1% 3.6%,44.8% 1.0%);--w7:polygon(50.0% 0.0%,54.4% 0.7%,58.6% 2.5%,62.4% 5.0%,66.0% 7.4%,69.5% 9.5%,73.3% 11.0%,77.5% 12.2%,81.8% 13.6%,85.8% 15.8%,89.1% 18.8%,91.3% 22.7%,92.5% 27.1%,93.0% 31.6%,93.3% 35.9%,93.9% 40.0%,95.1% 43.9%,96.7% 47.9%,98.2% 52.2%,99.1% 56.6%,98.7% 61.1%,97.1% 65.3%,94.4% 69.0%,91.1% 72.1%,88.0% 75.1%,85.2% 78.1%,82.9% 81.4%,80.7% 85.2%,78.4% 89.1%,75.4% 92.5%,71.7% 95.0%,67.4% 96.4%,62.8% 96.5%,58.3% 96.0%,54.1% 95.3%,50.0% 95.0%,45.9% 95.3%,41.7% 96.0%,37.2% 96.5%,32.6% 96.4%,28.3% 95.0%,24.6% 92.5%,21.6% 89.1%,19.3% 85.2%,17.1% 81.4%,14.8% 78.1%,12.0% 75.1%,8.9% 72.1%,5.6% 69.0%,2.9% 65.3%,1.3% 61.1%,0.9% 56.6%,1.8% 52.2%,3.3% 47.9%,4.9% 43.9%,6.1% 40.0%,6.7% 35.9%,7.0% 31.6%,7.5% 27.1%,8.7% 22.7%,10.9% 18.8%,14.2% 15.8%,18.2% 13.6%,22.5% 12.2%,26.7% 11.0%,30.5% 9.5%,34.0% 7.4%,37.6% 5.0%,41.4% 2.5%,45.6% 0.7%);--w8:polygon(50.0% 0.0%,53.9% 0.6%,57.6% 2.3%,60.9% 4.6%,64.1% 6.7%,67.2% 8.4%,70.6% 9.5%,74.4% 10.2%,78.4% 10.9%,82.2% 12.3%,85.4% 14.6%,87.7% 17.8%,89.1% 21.6%,89.8% 25.6%,90.5% 29.4%,91.6% 32.8%,93.3% 35.9%,95.4% 39.1%,97.7% 42.4%,99.4% 46.1%,100.0% 50.0%,99.4% 53.9%,97.7% 57.6%,95.4% 60.9%,93.3% 64.1%,91.6% 67.2%,90.5% 70.6%,89.8% 74.4%,89.1% 78.4%,87.7% 82.2%,85.4% 85.4%,82.2% 87.7%,78.4% 89.1%,74.4% 89.8%,70.6% 90.5%,67.2% 91.6%,64.1% 93.3%,60.9% 95.4%,57.6% 97.7%,53.9% 99.4%,50.0% 100.0%,46.1% 99.4%,42.4% 97.7%,39.1% 95.4%,35.9% 93.3%,32.8% 91.6%,29.4% 90.5%,25.6% 89.8%,21.6% 89.1%,17.8% 87.7%,14.6% 85.4%,12.3% 82.2%,10.9% 78.4%,10.2% 74.4%,9.5% 70.6%,8.4% 67.2%,6.7% 64.1%,4.6% 60.9%,2.3% 57.6%,0.6% 53.9%,0.0% 50.0%,0.6% 46.1%,2.3% 42.4%,4.6% 39.1%,6.7% 35.9%,8.4% 32.8%,9.5% 29.4%,10.2% 25.6%,10.9% 21.6%,12.3% 17.8%,14.6% 14.6%,17.8% 12.3%,21.6% 10.9%,25.6% 10.2%,29.4% 9.5%,32.8% 8.4%,35.9% 6.7%,39.1% 4.6%,42.4% 2.3%,46.1% 0.6%);--w9:polygon(50.0% 0.0%,53.5% 0.6%,56.7% 2.2%,59.7% 4.3%,62.5% 6.3%,65.4% 7.7%,68.5% 8.5%,71.9% 8.7%,75.6% 9.1%,79.1% 9.9%,82.1% 11.7%,84.4% 14.4%,85.9% 17.7%,86.8% 21.2%,87.7% 24.6%,89.0% 27.5%,90.9% 30.1%,93.3% 32.5%,95.9% 35.1%,98.1% 38.0%,99.2% 41.3%,99.3% 44.8%,98.2% 48.3%,96.7% 51.6%,95.2% 54.8%,94.3% 57.8%,94.1% 61.0%,94.4% 64.4%,94.8% 68.1%,94.5% 71.7%,93.3% 75.0%,91.1% 77.7%,88.0% 79.7%,84.7% 81.3%,81.6% 82.7%,78.9% 84.5%,76.7% 86.8%,74.8% 89.6%,72.7% 92.6%,70.1% 95.2%,67.1% 97.0%,63.7% 97.6%,60.0% 97.2%,56.5% 96.3%,53.2% 95.4%,50.0% 95.0%,46.8% 95.4%,43.5% 96.3%,40.0% 97.2%,36.3% 97.6%,32.9% 97.0%,29.9% 95.2%,27.3% 92.6%,25.2% 89.6%,23.3% 86.8%,21.1% 84.5%,18.4% 82.7%,15.3% 81.3%,12.0% 79.7%,8.9% 77.7%,6.7% 75.0%,5.5% 71.7%,5.2% 68.1%,5.6% 64.4%,5.9% 61.0%,5.7% 57.8%,4.8% 54.8%,3.3% 51.6%,1.8% 48.3%,0.7% 44.8%,0.8% 41.3%,1.9% 38.0%,4.1% 35.1%,6.7% 32.5%,9.1% 30.1%,11.0% 27.5%,12.3% 24.6%,13.2% 21.2%,14.1% 17.7%,15.6% 14.4%,17.9% 11.7%,20.9% 9.9%,24.4% 9.1%,28.1% 8.7%,31.5% 8.5%,34.6% 7.7%,37.5% 6.3%,40.3% 4.3%,43.3% 2.2%,46.5% 0.6%);}
+.w4{clip-path:var(--w4)}.w6{clip-path:var(--w6)}.w7{clip-path:var(--w7)}.w8{clip-path:var(--w8)}.w9{clip-path:var(--w9)}
+
+header{position:sticky;top:12px;z-index:5;margin-top:12px}
+nav{display:flex;align-items:center;gap:4px;padding:8px 8px 8px 12px;border-radius:99px!important;backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4)}
+nav .brand{display:flex;align-items:center;gap:8px;font-weight:700;text-decoration:none;margin-right:auto}
+nav .brand svg{width:34px;height:34px}
+nav a.link{padding:10px 14px;border-radius:99px;text-decoration:none;color:var(--muted);font-size:.9375rem}
+nav a.link:hover{color:var(--text);background:var(--raised)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:99px;font:600 1rem Inter,system-ui,sans-serif;text-decoration:none;white-space:nowrap;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.btn:active{transform:scale(.95)}
+.btn.main{background:var(--accent);color:var(--on-accent)}
+.btn.main:hover{background:color-mix(in srgb,var(--accent) 88%,var(--text))}
+.btn.tonal{background:var(--raised)}
+.btn.tonal:hover{background:color-mix(in srgb,var(--text) 14%,transparent)}
+nav .btn{min-height:44px;padding:0 18px;font-size:.9375rem}
+
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px clamp(32px,6vw,88px);align-items:center;padding-block:clamp(40px,6vw,72px)}
+.hero .copy{align-self:end}
+.hero .lead{font-size:1.1875rem;margin-top:22px;max-width:46ch}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.facts{color:var(--muted);font-size:.9375rem;margin-top:16px}
+.hero .phone{grid-column:2;grid-row:1/3;justify-self:center}
+
+.tryit{align-self:start;padding:18px;max-width:520px;margin-top:14px}
+.tryit[hidden]{display:none}
+.tryit .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.styles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.styles button{height:56px;border-radius:14px;font-weight:600;font-size:.875rem;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 15%,transparent);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.styles button[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--accent-text)}
+.styles button:active{transform:scale(.95)}
+.accents{display:flex;flex-wrap:wrap;gap:2px;margin:10px -8px -8px}
+.accents button{display:grid;place-items:center;width:44px;height:44px;padding:0}
+.accents span{width:26px;height:26px;border-radius:50%;background:var(--c);transition:width .25s,height .25s}
+.accents [aria-checked=true] span{width:34px;height:34px;clip-path:var(--w8);border-radius:0}
+.mode{display:flex;gap:2px;font-size:.875rem;font-weight:600}
+.mode button{padding:0 14px;min-height:40px;background:var(--raised);border-radius:6px}
+.mode button:first-child{border-radius:99px 6px 6px 99px}.mode button:last-child{border-radius:6px 99px 99px 6px}
+.mode button[aria-checked=true]{background:var(--solid);color:var(--on-solid);border-radius:99px}
+
+/* The phone is drawn with the page's own glass, so it changes with the style. */
+.phone{width:min(330px,100%);aspect-ratio:330/690;border-radius:46px;padding:9px;background:color-mix(in srgb,var(--text) 10%,var(--base));box-shadow:0 0 0 1px var(--edge-top) inset,0 40px 90px -30px rgb(0 0 0/.6)}
+[data-theme=light] .phone{box-shadow:0 0 0 1px #fff inset,0 40px 80px -36px rgb(20 30 50/.4)}
+.screen{position:relative;height:100%;border-radius:38px;overflow:hidden;padding:26px 14px 0;display:flex;flex-direction:column;gap:12px;font-size:.8125rem;line-height:1.35}
+.screen .bar{display:flex;justify-content:space-between;align-items:center}
+.screen .pill{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:99px;padding:4px 14px 4px 6px;font-weight:600}
+.screen .pill svg{width:28px;height:28px}
+.screen .wave{width:38px;height:38px}
+.screen .wave.plain{background:var(--card);color:var(--text)}
+.screen .big{font-size:1.5rem;font-weight:700;letter-spacing:-.03em;line-height:1.15}
+.screen small{color:var(--muted);font-size:.75rem;display:block}
+.screen .row{display:flex;align-items:center;gap:11px;padding:10px 12px}
+.screen .row b{font-weight:600;font-size:.875rem;display:block}
+.screen .group>.glass{border-radius:5px}
+.screen .group>.glass:first-child{border-radius:18px 18px 5px 5px}.screen .group>.glass:last-child{border-radius:5px 5px 18px 18px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.stats div{background:var(--card);padding:8px 10px;border-radius:5px}
+.stats div:first-child{border-bottom-left-radius:18px}.stats div:last-child{border-bottom-right-radius:18px}
+.stats b{font-size:1.125rem;display:block;line-height:1.2}
+.screen .health{border-radius:18px 18px 5px 5px!important}
+.screen .tabs{margin:auto -14px 0;display:flex;justify-content:space-around;padding:6px 0 18px;color:var(--muted)}
+.screen .tabs .wave{width:44px;height:44px}
+.screen .tabs .off{background:none;color:inherit}
+.fab{position:absolute;right:14px;bottom:80px;width:54px!important;height:54px!important;background:var(--accent)!important;color:var(--on-accent)!important}
+
+.split{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px clamp(32px,6vw,88px);align-items:center}
+.perm .glass{display:flex;align-items:center;gap:16px;padding:15px 20px}
+.perm .glass>div{flex:1}
+.perm p{color:var(--muted);font-size:.9375rem;line-height:1.45}
+.perm .state{font-weight:600;font-size:.9375rem;white-space:nowrap}
+.perm .no{color:var(--accent-text)}
+.hint{color:var(--muted);font-size:.9375rem;margin-top:16px}
+
+.shots{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:36px max(20px,calc((100vw - var(--wide))/2)) 20px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--text) 25%,transparent) transparent}
+.shots figure{flex:0 0 min(264px,72vw);scroll-snap-align:center}
+.shots img{display:block;width:100%;height:auto;border-radius:28px;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 14%,transparent)}
+.shots figcaption{padding:14px 6px 0;color:var(--muted);font-size:.9375rem;line-height:1.45}
+.shots strong{display:block;color:var(--text);font-weight:600}
+
+.features{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:36px}
+.features .glass{display:flex;gap:16px;padding:20px}
+.features p{color:var(--muted);font-size:.9688rem;line-height:1.5;margin-top:3px}
+
+.know{padding:clamp(24px,4vw,44px)}
+.know ul{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;padding:0;list-style:none;margin-top:28px}
+.know li p{color:var(--muted);font-size:.9688rem;margin-top:6px}
+.get ol{list-style:none;padding:0;counter-reset:s}
+.get li{display:flex;gap:16px;align-items:center;padding:16px 20px;counter-increment:s}
+.get li::before{content:counter(s);display:grid;place-items:center;flex:none;width:40px;height:40px;font-weight:700;clip-path:var(--w8);background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent-text)}
+footer{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;padding-block:28px 44px;color:var(--muted);font-size:.9375rem}
+footer p{margin-right:auto}
+footer a{padding:10px 0;text-underline-offset:4px}
+footer a:hover{color:var(--text)}
+
+@media(max-width:860px){
+  .hero,.split{grid-template-columns:minmax(0,1fr)}
+  .hero .phone{grid-column:1;grid-row:auto;margin-top:20px}
+  .tryit{max-width:none;margin-top:8px}
+  .features{grid-template-columns:1fr}
+  .know ul{grid-template-columns:1fr;gap:20px}
+  nav a.link{display:none}
+}
+@media(max-width:480px){.perm .glass{flex-wrap:wrap}.perm .glass>div{flex:1 1 0}.perm .state{flex-basis:100%;padding-left:60px;margin-top:-12px}}
+@media(max-width:420px){.actions .btn{width:100%}.mode button{padding:0 11px}}
+@media(prefers-reduced-motion:reduce){*,:root{transition:none!important;scroll-behavior:auto!important}.dot{animation:none!important}}
+.dot{offset-path:path("M86 26L86 55L86 82L66 63L46 44L25 26L25 55L25 82L25 55L25 26L46 44L66 63L86 82L86 55L86 26");offset-rotate:0deg;animation:travel 5.6s linear infinite}
+@keyframes travel{to{offset-distance:100%}}
+</style>
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="Card" viewBox="0 0 24 24"><path d="M5.5 6 H18.5 A2 2 0 0 1 20.5 8 V16 A2 2 0 0 1 18.5 18 H5.5 A2 2 0 0 1 3.5 16 V8 A2 2 0 0 1 5.5 6 Z M3.5 10 H20.5 M7 14.5 H10"/></symbol>
+<symbol id="Code" viewBox="0 0 24 24"><path d="M8 7.5 L3.8 12 L8 16.5 M16 7.5 L20.2 12 L16 16.5 M13.6 5.5 L10.4 18.5"/></symbol>
+<symbol id="Download" viewBox="0 0 24 24"><path d="M12 5 V15 M8 11 L12 15 L16 11 M5 15.5 V17.5 A2 2 0 0 0 7 19.5 H17 A2 2 0 0 0 19 17.5 V15.5"/></symbol>
+<symbol id="Fill" viewBox="0 0 24 24"><path d="M5.5 7 H18.5 A1.8 1.8 0 0 1 20.3 8.8 V15.2 A1.8 1.8 0 0 1 18.5 17 H5.5 A1.8 1.8 0 0 1 3.7 15.2 V8.8 A1.8 1.8 0 0 1 5.5 7 Z M7.4 12 H7.5 M10.9 12 H11 M14.8 10 V14"/></symbol>
+<symbol id="Folder" viewBox="0 0 24 24"><path d="M4 8 A2 2 0 0 1 6 6 H9.4 L11.6 8.4 H18 A2 2 0 0 1 20 10.4 V16.5 A2 2 0 0 1 18 18.5 H6 A2 2 0 0 1 4 16.5 Z"/></symbol>
+<symbol id="Globe" viewBox="0 0 24 24"><path d="M4.5 12 A7.5 7.5 0 1 0 19.5 12 A7.5 7.5 0 1 0 4.5 12 Z M4.5 12 H19.5 M12 4.5 C14.4 6.6 15.4 9.2 15.4 12 C15.4 14.8 14.4 17.4 12 19.5 C9.6 17.4 8.6 14.8 8.6 12 C8.6 9.2 9.6 6.6 12 4.5 Z"/></symbol>
+<symbol id="History" viewBox="0 0 24 24"><path d="M5 12 A7 7 0 1 0 7.4 6.7 L5 9 M5 4.8 V9 H9.2 M12 8.5 V12 L14.4 13.6"/></symbol>
+<symbol id="Home" viewBox="0 0 24 24"><path d="M4 11 L12 4.2 L20 11 V18.2 A1.8 1.8 0 0 1 18.2 20 H5.8 A1.8 1.8 0 0 1 4 18.2 Z M9.5 15.6 H14.5"/></symbol>
+<symbol id="Import" viewBox="0 0 24 24"><path d="M4.5 12 H14 M10.5 8.5 L14 12 L10.5 15.5 M13 4.5 H17.5 A2 2 0 0 1 19.5 6.5 V17.5 A2 2 0 0 1 17.5 19.5 H13"/></symbol>
+<symbol id="Items" viewBox="0 0 24 24"><path d="M5.8 4 H18.2 A1.8 1.8 0 0 1 20 5.8 V8.4 A1.8 1.8 0 0 1 18.2 10.2 H5.8 A1.8 1.8 0 0 1 4 8.4 V5.8 A1.8 1.8 0 0 1 5.8 4 Z M5.8 13.8 H18.2 A1.8 1.8 0 0 1 20 15.6 V18.2 A1.8 1.8 0 0 1 18.2 20 H5.8 A1.8 1.8 0 0 1 4 18.2 V15.6 A1.8 1.8 0 0 1 5.8 13.8 Z M7.4 7.1 H7.5 M7.4 16.9 H7.5"/></symbol>
+<symbol id="Key" viewBox="0 0 24 24"><path d="M4.5 15.5 A3.8 3.8 0 1 0 12.1 15.5 A3.8 3.8 0 1 0 4.5 15.5 Z M11 12.8 L19 4.8 M15.6 8.2 L18.2 10.8"/></symbol>
+<symbol id="Lock" viewBox="0 0 24 24"><path d="M7 10.5 H17 A2 2 0 0 1 19 12.5 V18 A2 2 0 0 1 17 20 H7 A2 2 0 0 1 5 18 V12.5 A2 2 0 0 1 7 10.5 Z M8 10.5 V8 A4 4 0 0 1 16 8 V10.5 M12 14.4 V16.2"/></symbol>
+<symbol id="Note" viewBox="0 0 24 24"><path d="M7.5 4.5 H13.5 L18.5 9.5 V17.5 A2 2 0 0 1 16.5 19.5 H7.5 A2 2 0 0 1 5.5 17.5 V6.5 A2 2 0 0 1 7.5 4.5 Z M13.5 4.5 V9.5 H18.5 M8.8 13 H15.2 M8.8 16 H13"/></symbol>
+<symbol id="Person" viewBox="0 0 24 24"><path d="M8.4 8.2 A3.6 3.6 0 1 0 15.6 8.2 A3.6 3.6 0 1 0 8.4 8.2 Z M5 19.5 C5.6 15.9 8.4 14.4 12 14.4 C15.6 14.4 18.4 15.9 19 19.5"/></symbol>
+<symbol id="Plus" viewBox="0 0 24 24"><path d="M12 5 V19 M5 12 H19"/></symbol>
+<symbol id="Shield" viewBox="0 0 24 24"><path d="M12 4 L18.5 6.4 V11.5 C18.5 15.6 15.8 18.6 12 20 C8.2 18.6 5.5 15.6 5.5 11.5 V6.4 Z M9.2 11.8 L11.2 13.8 L14.9 10"/></symbol>
+<symbol id="Sliders" viewBox="0 0 24 24"><path d="M4 8 H12 M18 8 H20 M4 16 H6 M12 16 H20 M12.4 8 A2.8 2.8 0 1 0 18 8 A2.8 2.8 0 1 0 12.4 8 Z M6.2 16 A2.8 2.8 0 1 0 11.8 16 A2.8 2.8 0 1 0 6.2 16 Z"/></symbol>
+<symbol id="Spark" viewBox="0 0 24 24"><path d="M12 4 C12.6 9 15 11.4 20 12 C15 12.6 12.6 15 12 20 C11.4 15 9 12.6 4 12 C9 11.4 11.4 9 12 4 Z"/></symbol>
+<symbol id="Timer" viewBox="0 0 24 24"><path d="M5 13 A7 7 0 1 0 19 13 A7 7 0 1 0 5 13 Z M12 9.5 V13 L14.2 14.6 M9.8 3.8 H14.2"/></symbol>
+<symbol id="Wifi" viewBox="0 0 24 24"><path d="M3.8 9.8 A12 12 0 0 1 20.2 9.8 M6.8 13 A7.6 7.6 0 0 1 17.2 13 M9.8 16 A3.2 3.2 0 0 1 14.2 16 M12 18.8 H12.1"/></symbol>
+<symbol id="logo" viewBox="10 10 92 88"><g stroke="currentColor" stroke-width="2.6" stroke-linecap="round" opacity=".88"><path d="M25 26V82M86 26V82M25 26L86 82M25 55L46 44M66 63L86 55" fill="none"/></g><g fill="currentColor"><circle cx="25" cy="26" r="4"/><circle cx="25" cy="55" r="4"/><circle cx="25" cy="82" r="4"/><circle cx="46" cy="44" r="4"/><circle cx="66" cy="63" r="4"/><circle cx="86" cy="26" r="4"/><circle cx="86" cy="55" r="4"/><circle cx="86" cy="82" r="4"/></g></symbol>
+</svg>
+
+<header class="wrap">
+  <nav class="glass" aria-label="Main">
+    <a class="brand" href="#top"><svg viewBox="10 10 92 88" aria-hidden="true"><use href="#logo" x="10" y="10" width="92" height="88"/><circle class="dot" r="4.6" fill="#e5484d"/></svg>NullVault</a>
+    <a class="link" href="#private">Privacy</a>
+    <a class="link" href="#features">Features</a>
+    <a class="link" href="https://github.com/prabhu-mishra/NullVault">GitHub</a>
+    <a class="btn main" href="#download">Download</a>
+  </nav>
+</header>
+
+<main id="top">
+<div class="wrap hero">
+  <div class="copy">
+    <h1>A password manager that can't go online.</h1>
+    <p class="lead">NullVault keeps your logins, cards and notes encrypted on your Android device. It has no internet permission, so the app itself can't send them anywhere.</p>
+    <div class="actions">
+      <a class="btn main" href="https://github.com/prabhu-mishra/NullVault/releases/latest"><svg class="i" aria-hidden="true"><use href="#Download"/></svg>Download for Android</a>
+      <a class="btn tonal" href="https://github.com/prabhu-mishra/NullVault"><svg class="i" aria-hidden="true"><use href="#Code"/></svg>View source</a>
+    </div>
+    <p class="facts">Free and open source. Android 7.0 or later.</p>
+  </div>
+
+  <div class="phone" role="img" aria-label="NullVault's Overview screen, showing password health and recent items">
+    <div class="screen glow" aria-hidden="true">
+      <div class="bar"><span class="pill"><svg viewBox="10 10 92 88"><use href="#logo" x="10" y="10" width="92" height="88"/><circle class="dot" r="4.6" fill="#e5484d"/></svg>NullVault</span><span class="wave plain w8"><svg class="i"><use href="#Lock"/></svg></span></div>
+      <div><span class="big">Welcome back</span><small>12 items · 3 favorites</small></div>
+      <div class="group" style="gap:2px">
+        <div class="glass health row"><span class="wave w9"><svg class="i"><use href="#Shield"/></svg></span><div><b>No local concerns detected</b><small>Checked on this device</small></div></div>
+        <div class="stats"><div><b>9</b><small>Strong</small></div><div><b>0</b><small>Weak</small></div><div><b>0</b><small>Reused</small></div><div><b>0</b><small>Old</small></div></div>
+      </div>
+      <b style="font-weight:600;padding:2px 6px 0">Recently added</b>
+      <div class="group" style="margin-top:-4px">
+        <div class="glass row"><span class="wave w9"><svg class="i"><use href="#Key"/></svg></span><div><b>Email</b><small>alex@example.com · Personal</small></div></div>
+        <div class="glass row"><span class="wave w6"><svg class="i"><use href="#Wifi"/></svg></span><div><b>Home Wi-Fi</b><small>WPA2 · Personal</small></div></div>
+        <div class="glass row"><span class="wave w4"><svg class="i"><use href="#Card"/></svg></span><div><b>Travel card</b><small>Ends in 1111 · Finance</small></div></div>
+        <div class="glass row"><span class="wave w8"><svg class="i"><use href="#Note"/></svg></span><div><b>House notes</b><small>Secure note · Personal</small></div></div>
+      </div>
+      <span class="wave w8 fab"><svg class="i"><use href="#Plus"/></svg></span>
+      <div class="tabs"><span class="wave w7"><svg class="i"><use href="#Home"/></svg></span><span class="wave off"><svg class="i"><use href="#Items"/></svg></span><span class="wave off"><svg class="i"><use href="#Sliders"/></svg></span></div>
+    </div>
+  </div>
+
+  <div class="tryit glass" hidden>
+    <div class="top"><h3 id="try">Try the app's glass styles</h3><div class="mode" role="radiogroup" aria-label="Theme"></div></div>
+    <div class="styles" role="radiogroup" aria-labelledby="try"></div>
+    <div class="accents" role="radiogroup" aria-label="Accent color"></div>
+  </div>
+</div>
+
+<section id="private"><div class="wrap split">
+  <div>
+    <h2>Check it yourself</h2>
+    <p class="lead">Every Android app has to declare the permissions it wants. Without the internet permission, Android won't let an app open a connection. Here is what NullVault asks for, and what it doesn't.</p>
+    <p class="hint">After installing, open NullVault's App info, then Permissions, and choose All permissions from the menu. Or read <a href="https://github.com/prabhu-mishra/NullVault/blob/main/app/src/main/AndroidManifest.xml">the manifest</a>.</p>
+  </div>
+  <div class="group perm">
+    <div class="glass"><span class="wave w9"><svg class="i" aria-hidden="true"><use href="#Lock"/></svg></span><div><h3>Fingerprint and face unlock</h3><p>To open the vault</p></div><span class="state">Used</span></div>
+    <div class="glass"><span class="wave w6"><svg class="i" aria-hidden="true"><use href="#Globe"/></svg></span><div><h3>Internet</h3><p>No sync, ads or analytics</p></div><span class="state no">Not requested</span></div>
+    <div class="glass"><span class="wave w4"><svg class="i" aria-hidden="true"><use href="#Folder"/></svg></span><div><h3>Files and photos</h3><p>You pick each backup file yourself</p></div><span class="state no">Not requested</span></div>
+    <div class="glass"><span class="wave w8"><svg class="i" aria-hidden="true"><use href="#Person"/></svg></span><div><h3>Contacts and location</h3><p>It has no use for them</p></div><span class="state no">Not requested</span></div>
+  </div>
+</div></section>
+
+<section aria-labelledby="inside" style="padding-bottom:24px">
+  <div class="wrap"><h2 id="inside">Inside the app</h2></div>
+  <div class="shots" tabindex="0" role="region" aria-label="Screenshots">
+    <figure><img src="img/items.webp" width="640" height="1328" alt="All items, with search and filters by type and category"><figcaption><strong>Everything in one list</strong>Search it, or filter by type and category.</figcaption></figure>
+    <figure><img src="img/details.webp" width="640" height="1328" alt="A login with a live two-factor code" loading="lazy"><figcaption><strong>Two-factor codes</strong>The code sits next to the password it goes with.</figcaption></figure>
+    <figure><img src="img/generator.webp" width="640" height="1328" alt="The password generator with its options" loading="lazy"><figcaption><strong>Password generator</strong>Choose length, characters and your own text.</figcaption></figure>
+    <figure><img src="img/appearance.webp" width="640" height="1328" alt="Appearance settings with accent colors and glass styles" loading="lazy"><figcaption><strong>Glass effect</strong>Six styles and ten accent colors.</figcaption></figure>
+    <figure><img src="img/light.webp" width="640" height="1328" alt="All items in the light theme" loading="lazy"><figcaption><strong>Light theme</strong>Or let it follow your device.</figcaption></figure>
+    <figure><img src="img/guide.webp" width="640" height="1328" alt="The built-in guide" loading="lazy"><figcaption><strong>Built-in guide</strong>Every feature explained, offline.</figcaption></figure>
+  </div>
+</section>
+
+<section id="features"><div class="wrap">
+  <h2>What it does</h2>
+  <div class="features">
+    <div class="glass"><span class="wave w9"><svg class="i" aria-hidden="true"><use href="#Fill"/></svg></span><div><h3>Fills logins for you</h3><p>In apps and browsers on Android 8 or later, after you confirm it's you. A login is offered only where it belongs.</p></div></div>
+    <div class="glass"><span class="wave w6"><svg class="i" aria-hidden="true"><use href="#Timer"/></svg></span><div><h3>Shows two-factor codes</h3><p>Save a setup key with a login, and its six-digit code appears with a countdown.</p></div></div>
+    <div class="glass"><span class="wave w4"><svg class="i" aria-hidden="true"><use href="#Spark"/></svg></span><div><h3>Makes strong passwords</h3><p>Or passphrases made of words. Overview points out weak, reused and old ones.</p></div></div>
+    <div class="glass"><span class="wave w8"><svg class="i" aria-hidden="true"><use href="#Import"/></svg></span><div><h3>Moves in with you</h3><p>Import a CSV file from Chrome, Firefox, Bitwarden, KeePass, 1Password or LastPass.</p></div></div>
+    <div class="glass"><span class="wave w6"><svg class="i" aria-hidden="true"><use href="#History"/></svg></span><div><h3>Backs up to a file you keep</h3><p>It is encrypted with your own passphrase, and the app reminds you when it is out of date.</p></div></div>
+    <div class="glass"><span class="wave w9"><svg class="i" aria-hidden="true"><use href="#Lock"/></svg></span><div><h3>Locks itself</h3><p>Turn on unlock, and the vault closes a while after you leave the app. A Quick Settings tile locks it right away.</p></div></div>
+  </div>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap"><div class="glass know">
+  <h2>Before you rely on it</h2>
+  <ul>
+    <li><h3>No independent review</h3><p>NullVault is a personal project. Nobody outside it has audited its security.</p></li>
+    <li><h3>No account recovery</h3><p>Uninstalling the app deletes the vault. A backup and its passphrase are the only way back.</p></li>
+    <li><h3>A test build</h3><p>The APK is debug-signed and comes from GitHub, so Android will ask before installing it.</p></li>
+  </ul>
+</div></div></section>
+
+<section id="download" style="padding-top:24px"><div class="wrap split">
+  <div>
+    <h2>Get NullVault</h2>
+    <p class="lead">The download is a single APK file, about 15 MB.</p>
+    <div class="actions"><a class="btn main" href="https://github.com/prabhu-mishra/NullVault/releases/latest"><svg class="i" aria-hidden="true"><use href="#Download"/></svg>Download from GitHub</a></div>
+  </div>
+  <div class="get"><ol class="group">
+    <li class="glass">Open the latest release and download the APK file.</li>
+    <li class="glass">Open the file. If Android asks, allow installs from your browser.</li>
+    <li class="glass">In Settings, turn on biometric or device unlock.</li>
+    <li class="glass">Add your items, then make a backup.</li>
+  </ol></div>
+</div></section>
+</main>
+
+<footer class="wrap">
+  <p>NullVault, GPL-3.0</p>
+  <a href="https://github.com/prabhu-mishra">prabhu-mishra</a>
+  <a href="https://github.com/prabhu-mishra/NullVault">Source code</a>
+  <a href="https://github.com/prabhu-mishra/NullVault/issues">Report a problem</a>
+</footer>
+
+<script>
+(() => {
+  // The same colors the app uses: ground, then three glows, for dark and light.
+  const STYLES = {
+    Accent: [['#0a0a0b'], ['#f1f1f0']],
+    Ocean: [['#060b12', '#0e3a52', '#15295c', '#0b3d40'], ['#eaf1f6', '#bfe0f0', '#c9d5f7', '#c4ebe8']],
+    Forest: [['#070d09', '#17402a', '#33401a', '#0e3a38'], ['#edf3ec', '#c6e6cc', '#e1e9bd', '#c2e6df']],
+    Dusk: [['#0c0813', '#3b2160', '#54203f', '#1f2a66'], ['#f3eff7', '#dccdf5', '#f5cfdf', '#cfd6f8']],
+    Ember: [['#100907', '#562419', '#4f3511', '#4a1830'], ['#f8f1ec', '#f8d2c4', '#f6e2b8', '#f5cdd6']],
+    Slate: [['#090a0c', '#2a3038', '#22262e', '#30313a'], ['#eff0f2', '#d5dae1', '#dfe1e8', '#d9d8e2']]
+  };
+  const ACCENTS = {
+    Red: ['#e64f54', '#c62a2f'], Orange: ['#ff8a3d', '#a84300'], Amber: ['#ffc53d', '#7a5600'], Green: ['#3dd68c', '#18794e'],
+    Teal: ['#2cc5b0', '#0b7468'], Cyan: ['#22b8cf', '#0b7285'], Blue: ['#6a97f7', '#2456c9'], Violet: ['#a48af9', '#6d3fd6'],
+    Pink: ['#f06595', '#b8285f'], 'Black and white': ['#e6e6e8', '#17181a']
+  };
+  const root = document.documentElement;
+  const mix = (a, b, t) => '#' + [1, 3, 5].map(i => {
+    const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16);
+    return Math.round(x + (y - x) * t).toString(16).padStart(2, '0');
+  }).join('');
+  const colors = (style, light, accent) => {
+    const [base, ...glows] = STYLES[style][light];
+    const own = ACCENTS[accent][light];
+    if (!glows.length) return [base, ...(light ? [.24, .14, .19] : [.19, .12, .15]).map(t => mix(base, own, t))];
+    return [base, ...(light ? glows : glows.map(g => mix(base, g, .68)))];
+  };
+
+  const state = { style: 'Ocean', accent: 'Red', theme: 'Dark' };
+  try {
+    const saved = JSON.parse(localStorage.getItem('nullvault-look')) || {};
+    if (STYLES[saved.style]) state.style = saved.style;
+    if (ACCENTS[saved.accent]) state.accent = saved.accent;
+    if (['Dark', 'Light'].includes(saved.theme)) state.theme = saved.theme;
+  } catch {}
+
+  const groups = [];
+  const group = (selector, key, names, build) => {
+    const box = document.querySelector(selector);
+    const buttons = names.map(name => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('role', 'radio');
+      build(button, name);
+      button.onclick = () => { state[key] = name; apply(); save(); };
+      box.append(button);
+      return button;
+    });
+    box.onkeydown = event => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const next = buttons[(names.indexOf(state[key]) + step + names.length) % names.length];
+      next.click(); next.focus();
+    };
+    groups.push({ key, names, buttons });
+  };
+  group('.mode', 'theme', ['Dark', 'Light'], (b, name) => { b.textContent = name; });
+  group('.styles', 'style', Object.keys(STYLES), (b, name) => { b.textContent = name; b.className = 'glow'; });
+  group('.accents', 'accent', Object.keys(ACCENTS), (b, name) => { b.setAttribute('aria-label', name); b.title = name; b.append(document.createElement('span')); });
+
+  const put = (element, [base, g1, g2, g3]) => {
+    for (const [name, value] of Object.entries({ base, g1, g2, g3 })) element.style.setProperty('--' + name, value);
+  };
+  function apply() {
+    const light = state.theme === 'Light' ? 1 : 0;
+    root.dataset.theme = light ? 'light' : 'dark';
+    root.style.setProperty('--accent', ACCENTS[state.accent][light]);
+    const now = colors(state.style, light, state.accent);
+    put(root, now);
+    document.querySelector('meta[name=theme-color]').content = now[0];
+    for (const { key, names, buttons } of groups) buttons.forEach((button, i) => {
+      const on = names[i] === state[key];
+      button.setAttribute('aria-checked', on);
+      button.tabIndex = on ? 0 : -1;
+      if (key === 'style') put(button, colors(names[i], light, state.accent));
+      if (key === 'accent') button.style.setProperty('--c', ACCENTS[names[i]][light]);
+    });
+  }
+  const save = () => { try { localStorage.setItem('nullvault-look', JSON.stringify(state)); } catch {} };
+  apply();
+  document.querySelector('.tryit').hidden = false;
+})();
+</script>
+</body>
+</html>
