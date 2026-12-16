@@ -114,3 +114,5 @@ The source namespace is `com.example.nullvault`. The installed application ID re
 ## License
 
 NullVault is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE).
+
+The bundled Inter typeface is licensed under the SIL Open Font License 1.1. See [licenses/Inter-OFL.txt](licenses/Inter-OFL.txt).
