@@ -132,7 +132,7 @@ fun AllItemsScreen(
                 }
             } else if (filtered.isEmpty()) {
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp)) {
-                    EmptyState("No matching items", "Try another search or clear the filters.")
+                    EmptyState("No matching items", "Try another search or clear the filters.", icon = VaultIcons.Search)
                 }
             } else {
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(bottom = 96.dp)) {

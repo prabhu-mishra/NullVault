@@ -16,6 +16,8 @@ object VaultIcons {
     val Lock = line("M7 10.5 H17 A2 2 0 0 1 19 12.5 V18 A2 2 0 0 1 17 20 H7 A2 2 0 0 1 5 18 V12.5 A2 2 0 0 1 7 10.5 Z M8 10.5 V8 A4 4 0 0 1 16 8 V10.5 M12 14.4 V16.2")
     val Search = line("M4.5 10.8 A6.3 6.3 0 1 0 17.1 10.8 A6.3 6.3 0 1 0 4.5 10.8 Z M15.4 15.4 L19.6 19.6")
     val Sort = line("M8 5 V19 M4.6 8.4 L8 5 L11.4 8.4 M16 19 V5 M12.6 15.6 L16 19 L19.4 15.6")
+    val Layers = line("M12 4.5 L20 9 L12 13.5 L4 9 Z M4.5 12.8 L12 17 L19.5 12.8 M4.5 16.3 L12 20.5 L19.5 16.3")
+    val Check = line("M5.5 12.5 L10 17 L18.5 7.5")
     val Plus = line("M12 5 V19 M5 12 H19")
     val Close = line("M6.5 6.5 L17.5 17.5 M17.5 6.5 L6.5 17.5")
     val Back = line("M14.5 5.5 L8 12 L14.5 18.5")

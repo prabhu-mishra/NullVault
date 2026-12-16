@@ -1,5 +1,6 @@
 package com.example.nullvault.ui.screens.form
 
+import com.example.nullvault.ui.theme.accentFill
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,7 +55,7 @@ class GeneratorState(options: PasswordOptions, passphrase: PassphraseOptions, pa
 
 /** Every generator option in one place. [onChange] runs after each change. */
 @Composable
-fun GeneratorPanel(state: GeneratorState, onChange: () -> Unit, modifier: Modifier = Modifier) {
+fun GeneratorPanel(state: GeneratorState, onChange: () -> Unit, modifier: Modifier = Modifier, showOwnText: Boolean = true) {
     val tone = MaterialTheme.colorScheme.surfaceVariant
     fun set(options: PasswordOptions) { state.options = options; onChange() }
     fun set(options: PassphraseOptions) { state.passphrase = options; onChange() }
@@ -97,7 +98,7 @@ fun GeneratorPanel(state: GeneratorState, onChange: () -> Unit, modifier: Modifi
                 { typed -> set(options.copy(symbolSet = PasswordOptions.cleanSymbols(typed))) },
                 secret = true, visualTransformation = VisualTransformation.None
             )
-            VaultTextField(
+            if (showOwnText) VaultTextField(
                 "Add your own text (optional)", state.ownText,
                 { state.ownText = it.take(PasswordOptions.MAX_OWN_TEXT); onChange() },
                 hint = "Placed inside the random characters",
@@ -127,7 +128,10 @@ private fun Stepper(label: String, value: Int, range: IntRange, sliderMax: Int, 
             onValueChange = { val next = it.roundToInt(); if (next != value) onChange(next) },
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
             valueRange = range.first.toFloat()..maxOf(sliderMax, value).toFloat(),
-            colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant)
+            colors = SliderDefaults.colors(
+                thumbColor = MaterialTheme.colorScheme.accentFill,
+                activeTrackColor = MaterialTheme.colorScheme.accentFill,
+                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant)
         )
     }
 }

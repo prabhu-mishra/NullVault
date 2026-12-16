@@ -1,5 +1,8 @@
 package com.example.nullvault.navigation
 
+import com.example.nullvault.ui.theme.GlassStyle
+import com.example.nullvault.ui.theme.AccentColor
+import com.example.nullvault.data.model.BackupStatus
 import android.app.Application
 import android.content.SharedPreferences
 import android.net.Uri
@@ -92,6 +95,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     var passwordOptions by mutableStateOf(settings.passwordOptions())
         private set
 
+    var accent by mutableStateOf(AccentColor.fromName(settings.accentName()))
+        private set
+    var glassEnabled by mutableStateOf(settings.glassEnabled())
+        private set
+    var glassStyle by mutableStateOf(GlassStyle.fromName(settings.glassStyleName()))
+        private set
+
     // ---- Backup ------------------------------------------------------------------------------
 
     var restoreUri by mutableStateOf<Uri?>(null)
@@ -100,6 +110,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     var backupWorking by mutableStateOf(false)
         private set
     private var pendingExportPassphrase: CharArray? = null
+    var lastBackupAt by mutableStateOf(settings.lastBackupAt())
+        private set
+    var backupReminderDays by mutableStateOf(settings.backupReminderDays())
+        private set
+    private var backupSnoozedUntil by mutableStateOf(settings.backupReminderSnoozedUntil())
+    val backupReminderDue: Boolean
+        get() = BackupStatus.reminderDue(accounts, lastBackupAt, backupReminderDays, backupSnoozedUntil, System.currentTimeMillis())
 
     // ---- CSV import --------------------------------------------------------------------------
 
@@ -329,6 +346,36 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         clipboardTimeoutSeconds = settings.clipboardTimeoutSeconds()
     }
 
+    fun updateAccent(value: AccentColor) {
+        settings.setAccentName(value.name)
+        accent = value
+    }
+
+    fun updateGlass(enabled: Boolean) {
+        settings.setGlassEnabled(enabled)
+        glassEnabled = enabled
+    }
+
+    fun updateGlassStyle(value: GlassStyle) {
+        settings.setGlassStyleName(value.name)
+        glassStyle = value
+    }
+
+    fun updateBackupReminderDays(days: Int) {
+        settings.setBackupReminderDays(days)
+        backupReminderDays = days
+    }
+
+    fun snoozeBackupReminder() {
+        backupSnoozedUntil = System.currentTimeMillis() + java.util.concurrent.TimeUnit.DAYS.toMillis(BackupStatus.SNOOZE_DAYS)
+        settings.setBackupReminderSnoozedUntil(backupSnoozedUntil)
+    }
+
+    private fun markBackedUpAt(time: Long) {
+        settings.setLastBackupAt(time)
+        lastBackupAt = time
+    }
+
     fun updateHideInRecents(enabled: Boolean) {
         settings.setHideInRecents(enabled)
         hideInRecents = enabled
@@ -378,6 +425,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun resetVault() {
         updateAccounts(emptyList()) {
             if (settings.setCustomCategories(emptyList())) refreshCategories()
+            markBackedUpAt(0L)
         }
     }
 
@@ -400,6 +448,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         backupWorking = true
         viewModelScope.launch {
             var stage = "encrypting backup"
+            // Taken first, so an edit made while the file is written still counts as not backed up.
+            val startedAt = System.currentTimeMillis()
             try {
                 val encrypted = storageMutex.withLock {
                     withContext(Dispatchers.IO) { repository.createEncryptedBackup(passphrase) }
@@ -409,6 +459,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                     getApplication<Application>().contentResolver.openOutputStream(uri)?.use { it.write(encrypted) }
                         ?: throw IllegalStateException("The selected backup destination could not be opened.")
                 }
+                markBackedUpAt(startedAt)
                 Log.i(BACKUP_LOG_TAG, "Create backup completed; bytes=${encrypted.size}")
                 android.widget.Toast.makeText(getApplication(), "Encrypted backup saved", android.widget.Toast.LENGTH_SHORT).show()
             } catch (error: Exception) {

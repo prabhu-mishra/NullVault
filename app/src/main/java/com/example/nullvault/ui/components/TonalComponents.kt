@@ -1,5 +1,7 @@
 package com.example.nullvault.ui.components
 
+import com.example.nullvault.ui.theme.accentFill
+import com.example.nullvault.ui.theme.glassEdge
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -108,6 +110,9 @@ class WavyShape(private val lobes: Int, private val depth: Float = depthFor(lobe
 }
 
 private val iconShapes = listOf(WavyShape(9), WavyShape(6), WavyShape(4), WavyShape(8))
+/** Waves of the shape behind each bottom tab, so every tab has its own. */
+private val tabShapes = listOf(7, 4, 5)
+
 private val GroupOuter = 22.dp
 private val GroupInner = 6.dp
 private val GroupGap = 2.dp
@@ -260,7 +265,7 @@ fun PillButton(
         enabled = enabled,
         modifier = modifier.pressScale(source).heightIn(min = 52.dp).alpha(if (enabled) 1f else .45f),
         shape = CircleShape,
-        color = if (style == PillStyle.Primary) colors.primary else colors.surfaceVariant,
+        color = if (style == PillStyle.Primary) colors.accentFill else colors.surfaceVariant,
         contentColor = when (style) {
             PillStyle.Primary -> colors.onPrimary
             PillStyle.Tonal -> colors.onSurface
@@ -295,6 +300,7 @@ fun ActionBar(actions: List<BarAction>, modifier: Modifier = Modifier) {
                     .weight(1f)
                     .clip(groupShapeHorizontal(index, actions.size))
                     .background(MaterialTheme.colorScheme.surface)
+                    .glassEdge(groupShapeHorizontal(index, actions.size))
                     .clickable(role = Role.Button, onClick = action.onClick)
                     .padding(vertical = 13.dp, horizontal = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -379,6 +385,7 @@ fun ConnectedRows(rows: List<(@Composable () -> Unit)?>, modifier: Modifier = Mo
                     .fillMaxWidth()
                     .clip(groupShape(index, shown.size))
                     .background(MaterialTheme.colorScheme.surface)
+                    .glassEdge(groupShape(index, shown.size))
             ) { row() }
         }
     }
@@ -386,12 +393,17 @@ fun ConnectedRows(rows: List<(@Composable () -> Unit)?>, modifier: Modifier = Mo
 
 /** An icon on a wavy tonal shape; which shape follows from its place in the list. */
 @Composable
-fun ShapeIcon(icon: ImageVector, shape: Int = 0, tint: Color = MaterialTheme.colorScheme.onSurface) {
+fun ShapeIcon(
+    icon: ImageVector,
+    shape: Int = 0,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+    container: Color = MaterialTheme.colorScheme.surfaceVariant
+) {
     Box(
         Modifier
             .size(40.dp)
             .clip(iconShapes[shape.mod(iconShapes.size)])
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(container),
         contentAlignment = Alignment.Center
     ) { Icon(icon, null, Modifier.size(20.dp), tint = tint) }
 }
@@ -420,7 +432,8 @@ fun VaultRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
-            ShapeIcon(icon, iconShape, ink)
+            val accent = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            ShapeIcon(icon, iconShape, accent, accent.copy(alpha = .15f))
             Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -463,7 +476,7 @@ fun VaultSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, enabled
         onCheckedChange = onCheckedChange,
         enabled = enabled,
         colors = SwitchDefaults.colors(
-            checkedTrackColor = colors.primary,
+            checkedTrackColor = colors.accentFill,
             checkedThumbColor = Color.White,
             uncheckedTrackColor = colors.surfaceVariant,
             uncheckedThumbColor = colors.onSurfaceVariant,
@@ -560,7 +573,7 @@ fun VaultBottomBar(tabs: List<BottomTab>, selectedRoute: String?, container: Col
                 spring(dampingRatio = .75f, stiffness = Spring.StiffnessMediumLow),
                 label = "tab"
             )
-            val lobes = if (index % 2 == 0) 6 else 4
+            val lobes = tabShapes[index % tabShapes.size]
             val source = remember { MutableInteractionSource() }
             val indicator = colors.primary.copy(alpha = .18f)
             Box(
@@ -593,7 +606,7 @@ fun AddButton(contentDescription: String, onClick: () -> Unit, modifier: Modifie
     ShapeIconButton(
         VaultIcons.Plus, contentDescription, onClick, modifier,
         lobes = 8, size = 62.dp,
-        container = MaterialTheme.colorScheme.primary, tint = MaterialTheme.colorScheme.onPrimary
+        container = MaterialTheme.colorScheme.accentFill, tint = MaterialTheme.colorScheme.onPrimary
     )
 }
 

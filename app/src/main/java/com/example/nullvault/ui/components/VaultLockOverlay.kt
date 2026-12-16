@@ -1,5 +1,6 @@
 package com.example.nullvault.ui.components
 
+import com.example.nullvault.ui.theme.LocalGlass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +39,8 @@ fun VaultLockOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            // With glass on, the backdrop is already behind this screen.
+            .then(if (LocalGlass.current == null) Modifier.background(MaterialTheme.colorScheme.background) else Modifier)
             .semantics { paneTitle = "Vault locked" }
             .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)
             .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.navigationBars)

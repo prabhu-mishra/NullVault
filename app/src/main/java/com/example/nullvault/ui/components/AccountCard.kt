@@ -1,5 +1,6 @@
 package com.example.nullvault.ui.components
 
+import com.example.nullvault.ui.theme.glassEdge
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -49,6 +50,7 @@ fun AccountCard(
             .fillMaxWidth()
             .clip(groupShape(index, count))
             .background(MaterialTheme.colorScheme.surface)
+            .glassEdge(groupShape(index, count))
             .clickable(onClick = onClick)
             .heightIn(min = 68.dp)
             .padding(start = 12.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),

@@ -21,7 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nullvault.ui.components.EmptyVaultIllustration
-import com.example.nullvault.ui.theme.VaultRed
 
 @Composable
 internal fun StartupLoadingScreen() {
@@ -32,7 +31,7 @@ internal fun StartupLoadingScreen() {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            CircularProgressIndicator(color = VaultRed)
+            CircularProgressIndicator()
             Text("Opening encrypted vault", color = MaterialTheme.colorScheme.onBackground)
         }
     }

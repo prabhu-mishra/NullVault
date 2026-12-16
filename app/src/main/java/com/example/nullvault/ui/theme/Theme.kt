@@ -4,6 +4,8 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 
 // Container tones are named one by one: Material's defaults are violet-tinted, which showed in
 // dialogs and menus next to the neutral cards.
@@ -58,3 +60,21 @@ internal val VaultLightColors: ColorScheme = lightColorScheme(
     outlineVariant = VaultLightRaised,
     error = Color(0xFFB3261E)
 )
+
+/** The accent for filled buttons and switches. With glass on, [ColorScheme.primary] is adjusted to read as text; this is not. */
+internal val ColorScheme.accentFill: Color get() = inversePrimary
+
+/** The color scheme for a theme and accent. */
+internal fun vaultColors(dark: Boolean, accent: AccentColor): ColorScheme {
+    val color = if (dark) accent.onDark else accent.onLight
+    val container = color.copy(alpha = if (dark) .22f else .13f).compositeOver(if (dark) VaultDark else Color.White)
+    val onContainer = lerp(color, if (dark) Color.White else Color.Black, if (dark) .5f else .3f)
+    return (if (dark) VaultDarkColors else VaultLightColors).copy(
+        primary = color,
+        inversePrimary = color,
+        primaryContainer = container,
+        onPrimaryContainer = onContainer,
+        secondaryContainer = container,
+        onSecondaryContainer = onContainer
+    )
+}

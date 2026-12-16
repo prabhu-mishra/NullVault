@@ -3,6 +3,7 @@ package com.example.nullvault.data.repository
 import android.content.Context
 import android.content.SharedPreferences
 import com.example.nullvault.data.model.Account
+import com.example.nullvault.data.model.BackupStatus
 import com.example.nullvault.utils.PassphraseOptions
 import com.example.nullvault.utils.PasswordOptions
 import org.json.JSONArray
@@ -29,6 +30,25 @@ class VaultSettingsRepository(context: Context, preferencesName: String = "nullv
     fun setThemeMode(mode: ThemeMode) {
         preferences.edit().putString(KEY_THEME_MODE, mode.name).putBoolean("dark", mode != ThemeMode.Light).apply()
     }
+
+    fun accentName(): String? = preferences.getString(KEY_ACCENT, null)
+    fun setAccentName(value: String) { preferences.edit().putString(KEY_ACCENT, value).apply() }
+
+    fun glassEnabled(): Boolean = preferences.getBoolean(KEY_GLASS, false)
+    fun setGlassEnabled(value: Boolean) { preferences.edit().putBoolean(KEY_GLASS, value).apply() }
+
+    fun glassStyleName(): String? = preferences.getString(KEY_GLASS_STYLE, null)
+    fun setGlassStyleName(value: String) { preferences.edit().putString(KEY_GLASS_STYLE, value).apply() }
+
+    /** When a backup file was last written, or 0. */
+    fun lastBackupAt(): Long = preferences.getLong(KEY_LAST_BACKUP_AT, 0L)
+    fun setLastBackupAt(value: Long) { preferences.edit().putLong(KEY_LAST_BACKUP_AT, value).apply() }
+
+    fun backupReminderDays(): Int = preferences.getInt(KEY_BACKUP_REMINDER_DAYS, BackupStatus.DEFAULT_REMINDER_DAYS).coerceAtLeast(0)
+    fun setBackupReminderDays(value: Int) { preferences.edit().putInt(KEY_BACKUP_REMINDER_DAYS, value).apply() }
+
+    fun backupReminderSnoozedUntil(): Long = preferences.getLong(KEY_BACKUP_SNOOZED_UNTIL, 0L)
+    fun setBackupReminderSnoozedUntil(value: Long) { preferences.edit().putLong(KEY_BACKUP_SNOOZED_UNTIL, value).apply() }
 
     fun autoLockMinutes(): Int = preferences.getInt(KEY_AUTO_LOCK_MINUTES, 5).coerceIn(0, 60)
     fun setAutoLockMinutes(value: Int) { preferences.edit().putInt(KEY_AUTO_LOCK_MINUTES, value.coerceIn(0, 60)).apply() }
@@ -148,6 +168,12 @@ class VaultSettingsRepository(context: Context, preferencesName: String = "nullv
         const val KEY_MANUAL_LOCK_REQUIRED = "manual_lock_required"
         private val DEFAULT_CATEGORIES = listOf("Personal", "Work", "Social", "Finance", "Shopping", "Gaming", "Other")
         private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_ACCENT = "accent_color"
+        private const val KEY_GLASS = "glass_effect"
+        private const val KEY_GLASS_STYLE = "glass_style"
+        private const val KEY_LAST_BACKUP_AT = "last_backup_at"
+        private const val KEY_BACKUP_REMINDER_DAYS = "backup_reminder_days"
+        private const val KEY_BACKUP_SNOOZED_UNTIL = "backup_reminder_snoozed_until"
         private const val KEY_AUTO_LOCK_MINUTES = "auto_lock_minutes"
         private const val KEY_BACKGROUNDED_AT = "backgrounded_at_millis"
         private const val KEY_BIOMETRIC_UNLOCK = "biometric_unlock"

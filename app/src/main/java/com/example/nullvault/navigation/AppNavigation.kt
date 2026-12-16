@@ -1,5 +1,9 @@
 package com.example.nullvault.navigation
 
+import com.example.nullvault.ui.theme.glassColors
+import com.example.nullvault.ui.theme.glassBackdrop
+import com.example.nullvault.ui.theme.LocalGlass
+import androidx.compose.runtime.CompositionLocalProvider
 import android.app.Activity
 import android.content.Intent
 import android.os.Build
@@ -67,18 +71,14 @@ import com.example.nullvault.ui.screens.accounts.AllItemsScreen
 import com.example.nullvault.ui.screens.details.AccountDetailsScreen
 import com.example.nullvault.ui.screens.form.AccountFormScreen
 import com.example.nullvault.ui.screens.overview.OverviewScreen
+import com.example.nullvault.data.model.BackupStatus
+import com.example.nullvault.ui.screens.settings.SettingsPage
 import com.example.nullvault.ui.screens.settings.SettingsScreen
+import com.example.nullvault.ui.screens.settings.SettingsSearchScreen
 import com.example.nullvault.ui.theme.Shapes as VaultShapes
 import com.example.nullvault.ui.theme.Typography as VaultTypography
-import com.example.nullvault.ui.theme.VaultDark
-import com.example.nullvault.ui.theme.VaultDarkColors
-import com.example.nullvault.ui.theme.VaultLightColors
-import com.example.nullvault.ui.theme.VaultLight
-import com.example.nullvault.ui.theme.VaultLightSurface
-import com.example.nullvault.ui.theme.VaultLightText
+import com.example.nullvault.ui.theme.vaultColors
 import com.example.nullvault.ui.theme.VaultMuted
-import com.example.nullvault.ui.theme.VaultSurface
-import com.example.nullvault.ui.theme.VaultText
 import com.example.nullvault.utils.DeviceAuthentication
 import com.example.nullvault.utils.copyPasswordToClipboard
 import com.example.nullvault.utils.copyToClipboard
@@ -89,9 +89,12 @@ internal object Routes {
     const val OVERVIEW = "overview"
     const val ITEMS = "items"
     const val SETTINGS = "settings"
+    const val SETTINGS_PAGE = "settings/{page}"
+    const val SETTINGS_SEARCH = "settings-search"
     const val DETAILS = "details/{id}"
     const val FORM = "form?id={id}&generator={generator}"
 
+    fun settings(page: SettingsPage) = "settings/${page.name}"
     fun details(id: Long) = "details/$id"
     fun form(id: Long? = null, generator: Boolean = false) = "form?id=${id ?: NEW_ACCOUNT}&generator=$generator"
 
@@ -177,14 +180,20 @@ fun AppNavigation(
         ThemeMode.Light -> false
         ThemeMode.System -> isSystemInDarkTheme()
     }
-    val background by animateColorAsState(if (darkTheme) VaultDark else VaultLight, tween(260), label = "theme-background")
-    val surface by animateColorAsState(if (darkTheme) VaultSurface else VaultLightSurface, tween(260), label = "theme-surface")
-    val content by animateColorAsState(if (darkTheme) VaultText else VaultLightText, tween(260), label = "theme-content")
-    val scheme = (if (darkTheme) VaultDarkColors else VaultLightColors)
-        .copy(background = background, surface = surface, onBackground = content, onSurface = content)
+    val glass = if (vm.glassEnabled) vm.glassStyle else null
+    val target = remember(darkTheme, vm.accent, glass) {
+        val solid = vaultColors(darkTheme, vm.accent)
+        if (glass == null) solid else glassColors(solid, glass, darkTheme, vm.accent)
+    }
+    val background by animateColorAsState(target.background, tween(260), label = "theme-background")
+    val surface by animateColorAsState(target.surface, tween(260), label = "theme-surface")
+    val content by animateColorAsState(target.onSurface, tween(260), label = "theme-content")
+    val scheme = target.copy(background = background, surface = surface, onBackground = content, onSurface = content)
+    val backdrop = if (glass == null) Modifier else Modifier.glassBackdrop(glass, darkTheme, vm.accent)
 
     BackHandler(enabled = vm.locked) {}
 
+    CompositionLocalProvider(LocalGlass provides glass) {
     MaterialTheme(colorScheme = scheme, typography = VaultTypography, shapes = VaultShapes) {
         // Read outside SideEffect: reads inside an effect don't trigger recomposition,
         // so the flag would otherwise not update when the setting or lock state changes.
@@ -204,7 +213,7 @@ fun AppNavigation(
                 }
             }
         }
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().then(backdrop)) {
             when {
                 !splashFinished -> StartupSplash(onSkip = { if (activityStarted) minimumSplashTimeElapsed = true })
                 vm.loading -> StartupLoadingScreen()
@@ -229,7 +238,7 @@ fun AppNavigation(
                     vm = vm,
                     pendingShortcut = pendingShortcut,
                     onShortcutHandled = onShortcutHandled,
-                    background = background,
+                    background = if (glass == null) background else Color.Transparent,
                     biometricAvailable = biometricAvailable,
                     biometricsEnrolled = biometricsEnrolled,
                     autofillEnabled = autofillEnabled,
@@ -276,6 +285,7 @@ fun AppNavigation(
             }
         }
     }
+    }
 }
 
 /** The unlocked app. Its back stack is created fresh each session, so a lock always returns to Overview. */
@@ -315,6 +325,59 @@ private fun VaultContent(
         onShortcutHandled()
     }
 
+    val settingsScreen: @Composable (SettingsPage?) -> Unit = { page ->
+        SettingsScreen(
+            page = page,
+            onOpenPage = { navController.navigate(Routes.settings(it)) },
+            onOpenSearch = { navController.navigate(Routes.SETTINGS_SEARCH) },
+            onBack = { navController.popBackStack() },
+            accent = vm.accent,
+            onAccentChange = vm::updateAccent,
+            glassEnabled = vm.glassEnabled,
+            glassStyle = vm.glassStyle,
+            onGlassChange = vm::updateGlass,
+            onGlassStyleChange = vm::updateGlassStyle,
+            lastBackupAt = vm.lastBackupAt,
+            backupReminderDays = vm.backupReminderDays,
+            onBackupReminderChange = vm::updateBackupReminderDays,
+            passphraseOptions = vm.passphraseOptions,
+            passphraseMode = vm.generatorPassphraseMode,
+            onPassphrasePreferencesChange = vm::updatePassphrasePreferences,
+            themeMode = vm.themeMode,
+            autoLockMinutes = vm.autoLockMinutes,
+            biometricEnabled = vm.biometricEnabled,
+            biometricAvailable = biometricAvailable,
+            biometricsEnrolled = biometricsEnrolled,
+            clipboardCleanupEnabled = vm.clipboardCleanupEnabled,
+            clipboardTimeoutSeconds = vm.clipboardTimeoutSeconds,
+            hideInRecents = vm.hideInRecents,
+            passwordOptions = vm.passwordOptions,
+            categories = vm.categories,
+            accounts = vm.accounts,
+            restoreUri = vm.restoreUri,
+            onExportBackup = onExportBackup,
+            onPickRestoreBackup = onPickRestoreBackup,
+            onImportCsv = onImportCsv,
+            autofillSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O,
+            autofillEnabled = autofillEnabled,
+            onSetupAutofill = { openAutofillSettings(context) },
+            onRestoreBackup = vm::readBackup,
+            onDismissRestoreBackup = { vm.restoreUri = null },
+            onThemeChange = onThemeChange,
+            onAutoLockChange = vm::setAutoLock,
+            onBiometricChange = { enabled -> if (!enabled) vm.disableBiometric() else if (biometricAvailable) onEnableBiometric() },
+            onOpenDeviceSecuritySettings = { openDeviceSecuritySettings(context) },
+            onClipboardCleanupChange = vm::setClipboardCleanup,
+            onClipboardTimeoutChange = vm::setClipboardTimeout,
+            onHideInRecentsChange = vm::updateHideInRecents,
+            onPasswordOptionsChange = vm::updatePasswordOptions,
+            onAddCategory = vm::addCategory,
+            onRenameCategory = vm::renameCategory,
+            onDeleteCategory = vm::deleteCategory,
+            onResetVault = vm::resetVault
+        )
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = background,
@@ -342,6 +405,13 @@ private fun VaultContent(
                     onOpenItems = { navController.navigateToTab(Routes.ITEMS) },
                     onOpenAccount = { navController.navigate(Routes.details(it.id)) },
                     onLockVault = { vm.lockVault(manual = true) },
+                    backupReminder = when {
+                        !vm.backupReminderDue -> null
+                        vm.lastBackupAt <= 0L -> "You have no backup yet. Uninstalling NullVault would delete everything in it."
+                        else -> "Your last backup is ${BackupStatus.daysSince(vm.lastBackupAt, System.currentTimeMillis())} days old, and items have changed since."
+                    },
+                    onSnoozeBackup = vm::snoozeBackupReminder,
+                    onOpenBackup = { navController.navigate(Routes.settings(SettingsPage.Backup)) },
                     onEditAccount = { id -> navController.navigate(Routes.form(id)) }
                 )
             }
@@ -357,41 +427,12 @@ private fun VaultContent(
                     focusSearchRequest = searchFocusRequest
                 )
             }
-            composable(Routes.SETTINGS) {
-                SettingsScreen(
-                    themeMode = vm.themeMode,
-                    autoLockMinutes = vm.autoLockMinutes,
-                    biometricEnabled = vm.biometricEnabled,
-                    biometricAvailable = biometricAvailable,
-                    biometricsEnrolled = biometricsEnrolled,
-                    clipboardCleanupEnabled = vm.clipboardCleanupEnabled,
-                    clipboardTimeoutSeconds = vm.clipboardTimeoutSeconds,
-                    hideInRecents = vm.hideInRecents,
-                    passwordOptions = vm.passwordOptions,
-                    categories = vm.categories,
-                    accounts = vm.accounts,
-                    restoreUri = vm.restoreUri,
-                    onExportBackup = onExportBackup,
-                    onPickRestoreBackup = onPickRestoreBackup,
-                    onImportCsv = onImportCsv,
-                    autofillSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O,
-                    autofillEnabled = autofillEnabled,
-                    onSetupAutofill = { openAutofillSettings(context) },
-                    onRestoreBackup = vm::readBackup,
-                    onDismissRestoreBackup = { vm.restoreUri = null },
-                    onThemeChange = onThemeChange,
-                    onAutoLockChange = vm::setAutoLock,
-                    onBiometricChange = { enabled -> if (!enabled) vm.disableBiometric() else if (biometricAvailable) onEnableBiometric() },
-                    onOpenDeviceSecuritySettings = { openDeviceSecuritySettings(context) },
-                    onClipboardCleanupChange = vm::setClipboardCleanup,
-                    onClipboardTimeoutChange = vm::setClipboardTimeout,
-                    onHideInRecentsChange = vm::updateHideInRecents,
-                    onPasswordOptionsChange = vm::updatePasswordOptions,
-                    onAddCategory = vm::addCategory,
-                    onRenameCategory = vm::renameCategory,
-                    onDeleteCategory = vm::deleteCategory,
-                    onResetVault = vm::resetVault
-                )
+            composable(Routes.SETTINGS) { settingsScreen(null) }
+            composable(Routes.SETTINGS_PAGE, arguments = listOf(navArgument("page") { type = NavType.StringType })) { entry ->
+                settingsScreen(SettingsPage.fromName(entry.arguments?.getString("page")))
+            }
+            composable(Routes.SETTINGS_SEARCH) {
+                SettingsSearchScreen(onBack = { navController.popBackStack() }, onOpenPage = { navController.navigate(Routes.settings(it)) })
             }
             composable(
                 Routes.FORM,
@@ -452,7 +493,8 @@ private fun VaultContent(
                 )
             }
         }
-        VaultDialogs(vm, onRestored = { navController.navigateToTab(Routes.OVERVIEW) })
+        // Pop rather than switch tabs: switching would save the Backup page as the Settings tab's state.
+        VaultDialogs(vm, onRestored = { navController.popBackStack(Routes.OVERVIEW, inclusive = false) })
     }
 }
 

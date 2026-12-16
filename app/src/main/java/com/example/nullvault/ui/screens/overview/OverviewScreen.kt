@@ -1,5 +1,9 @@
 package com.example.nullvault.ui.screens.overview
 
+import com.example.nullvault.ui.theme.glassEdge
+import com.example.nullvault.ui.components.VaultRow
+import com.example.nullvault.ui.components.PillStyle
+import com.example.nullvault.ui.components.ConnectedRows
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -55,6 +59,10 @@ fun OverviewScreen(
     onOpenAccount: (Account) -> Unit,
     onEditAccount: (Long) -> Unit,
     onLockVault: () -> Unit,
+    /** Why a backup is due, or null when none is. */
+    backupReminder: String? = null,
+    onSnoozeBackup: () -> Unit = {},
+    onOpenBackup: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val health = remember(accounts) { PasswordHealthAnalyzer.analyze(accounts) }
@@ -86,6 +94,20 @@ fun OverviewScreen(
                     )
                 }
             }
+            if (backupReminder != null) item(key = "backup-reminder") {
+                ConnectedRows(
+                    listOf(
+                        { VaultRow("Back up your vault", summary = backupReminder, icon = VaultIcons.Upload, iconShape = 1) },
+                        {
+                            Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PillButton("Later", onSnoozeBackup, Modifier.weight(1f))
+                                PillButton("Back up", onOpenBackup, Modifier.weight(1f), style = PillStyle.Primary)
+                            }
+                        }
+                    ),
+                    Modifier.padding(bottom = 12.dp)
+                )
+            }
             item { PasswordHealthCard(health) }
             item {
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -106,8 +128,7 @@ fun OverviewScreen(
             healthSection("health-old", "Not changed in over a year · ${health.oldCount}", health.oldAccounts, accountsById, onOpenAccount, onEditAccount)
 
             if (accounts.isEmpty()) {
-                item { GroupTitle("Recently added", Modifier.padding(top = 14.dp)) }
-                item { EmptyState("Nothing here yet", "Add a login, note, card or Wi-Fi network to start your vault.") }
+                item { EmptyState("Nothing here yet", "Add a login, note, card or Wi-Fi network to start your vault.", Modifier.padding(top = 12.dp)) }
             } else {
                 item {
                     Row(
@@ -159,6 +180,7 @@ private fun LazyListScope.healthSection(
                 .fillMaxWidth()
                 .clip(groupShape(index, accounts.size))
                 .background(MaterialTheme.colorScheme.surface)
+                .glassEdge(groupShape(index, accounts.size))
                 .clickable { account?.let(onOpen) }
                 .heightIn(min = 68.dp)
                 .padding(start = 12.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
