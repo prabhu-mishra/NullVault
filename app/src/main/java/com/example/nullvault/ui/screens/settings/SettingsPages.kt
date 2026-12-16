@@ -40,7 +40,7 @@ object SettingsSearch {
         SettingsEntry("Backup reminder", SettingsPage.Backup, "remind days"),
         SettingsEntry("Import CSV", SettingsPage.Backup, "chrome firefox bitwarden keepass 1password lastpass"),
         SettingsEntry("Reset vault", SettingsPage.About, "delete erase everything remove all"),
-        SettingsEntry("Version", SettingsPage.About, "about app update")
+        SettingsEntry("About NullVault", SettingsPage.About, "version software update release documentation help guide source github")
     )
 
     /** Every word typed must match somewhere; matches in the title come first. */

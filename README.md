@@ -17,10 +17,12 @@ Android users can download the latest APK from [GitHub Releases](https://github.
 - Android autofill service (Android 8+): fills matching logins in apps and browsers after device authentication, and offers to save new logins or updated passwords.
 - Import CSV exports from Chrome/Edge/Brave, Firefox, Bitwarden, KeePass(XC), 1Password, and LastPass (including LastPass cards, Wi-Fi networks, and secure notes).
 - Local service and game icons with generic fallbacks; no runtime logo downloads.
-- Light, Dark, and System appearance modes.
+- Light, Dark, and System appearance modes, ten accent colors, and an optional glass effect with six styles.
+- Searchable settings, split into short pages.
+- About screen with release notes, a built-in offline guide, and a link to the latest release. The app has no internet permission, so it never checks for updates by itself.
 - Vault lock using Android biometric or device-credential authentication when available, with configurable auto-lock, a Quick Settings "Lock NullVault" tile, and launcher shortcuts (Search vault, Add item, Generate password).
 - Privacy controls for the app-switcher preview and clipboard cleanup. Copied secrets are marked sensitive so Android 13+ hides them in the clipboard preview.
-- Passphrase-encrypted backup and restore through Android's system file picker.
+- Passphrase-encrypted backup and restore through Android's system file picker, with a reminder when the last backup is out of date.
 
 ## Screenshots
 

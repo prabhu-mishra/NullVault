@@ -82,6 +82,7 @@ fun SettingsScreen(
     page: SettingsPage?,
     onOpenPage: (SettingsPage) -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenAbout: () -> Unit,
     onBack: () -> Unit,
     accent: AccentColor,
     onAccentChange: (AccentColor) -> Unit,
@@ -358,7 +359,7 @@ fun SettingsScreen(
             SettingsPage.About -> {
                 item {
                     ConnectedRows(listOf(
-                        { VaultRow("NullVault", summary = "Version ${BuildConfig.VERSION_NAME}. Free software under the GPL-3.0 license.", icon = VaultIcons.Info, iconShape = 3) },
+                        { VaultRow("About NullVault", summary = "Version ${BuildConfig.VERSION_NAME}. Updates, releases and documentation", icon = VaultIcons.Info, iconShape = 3, onClick = onOpenAbout) { Icon(VaultIcons.ChevronRight, null, tint = VaultMuted) } },
                         { VaultRow("Reset vault", summary = "Permanently removes every saved item from this device", icon = VaultIcons.Trash, iconShape = 2, danger = true, onClick = { resetConfirmation = true }) }
                     ))
                 }

@@ -1,5 +1,11 @@
 package com.example.nullvault.ui.components
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
 import com.example.nullvault.ui.theme.glassEdge
 import kotlin.random.Random
 import kotlin.math.sin
@@ -52,13 +58,17 @@ fun VaultCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
     }
 }
 
-/** The app's name with its animated mark, and the lock button. */
+/** The app's name with its animated mark, which opens the About screen, and the lock button. */
 @Composable
-fun NullVaultWordmark(onLockVault: () -> Unit, modifier: Modifier = Modifier) {
+fun NullVaultWordmark(onLockVault: () -> Unit, onOpenAbout: () -> Unit, modifier: Modifier = Modifier) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        val source = remember { MutableInteractionSource() }
         Row(
             Modifier
-                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                .pressScale(source)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surface)
+                .clickable(source, LocalIndication.current, onClickLabel = "Open About", role = Role.Button, onClick = onOpenAbout)
                 .heightIn(min = 44.dp)
                 .padding(start = 10.dp, end = 18.dp),
             verticalAlignment = Alignment.CenterVertically

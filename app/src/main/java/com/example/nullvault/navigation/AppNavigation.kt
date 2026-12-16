@@ -1,5 +1,7 @@
 package com.example.nullvault.navigation
 
+import com.example.nullvault.ui.screens.about.AboutScreen
+import com.example.nullvault.ui.screens.about.AboutPage
 import com.example.nullvault.ui.theme.glassColors
 import com.example.nullvault.ui.theme.glassBackdrop
 import com.example.nullvault.ui.theme.LocalGlass
@@ -91,10 +93,13 @@ internal object Routes {
     const val SETTINGS = "settings"
     const val SETTINGS_PAGE = "settings/{page}"
     const val SETTINGS_SEARCH = "settings-search"
+    const val ABOUT = "about"
+    const val ABOUT_PAGE = "about/{page}"
     const val DETAILS = "details/{id}"
     const val FORM = "form?id={id}&generator={generator}"
 
     fun settings(page: SettingsPage) = "settings/${page.name}"
+    fun about(page: AboutPage) = "about/${page.name}"
     fun details(id: Long) = "details/$id"
     fun form(id: Long? = null, generator: Boolean = false) = "form?id=${id ?: NEW_ACCOUNT}&generator=$generator"
 
@@ -330,6 +335,7 @@ private fun VaultContent(
             page = page,
             onOpenPage = { navController.navigate(Routes.settings(it)) },
             onOpenSearch = { navController.navigate(Routes.SETTINGS_SEARCH) },
+            onOpenAbout = { navController.navigate(Routes.ABOUT) },
             onBack = { navController.popBackStack() },
             accent = vm.accent,
             onAccentChange = vm::updateAccent,
@@ -405,6 +411,7 @@ private fun VaultContent(
                     onOpenItems = { navController.navigateToTab(Routes.ITEMS) },
                     onOpenAccount = { navController.navigate(Routes.details(it.id)) },
                     onLockVault = { vm.lockVault(manual = true) },
+                    onOpenAbout = { navController.navigate(Routes.ABOUT) },
                     backupReminder = when {
                         !vm.backupReminderDue -> null
                         vm.lastBackupAt <= 0L -> "You have no backup yet. Uninstalling NullVault would delete everything in it."
@@ -433,6 +440,16 @@ private fun VaultContent(
             }
             composable(Routes.SETTINGS_SEARCH) {
                 SettingsSearchScreen(onBack = { navController.popBackStack() }, onOpenPage = { navController.navigate(Routes.settings(it)) })
+            }
+            composable(Routes.ABOUT) {
+                AboutScreen(page = null, onOpenPage = { navController.navigate(Routes.about(it)) }, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.ABOUT_PAGE, arguments = listOf(navArgument("page") { type = NavType.StringType })) { entry ->
+                AboutScreen(
+                    page = AboutPage.fromName(entry.arguments?.getString("page")),
+                    onOpenPage = { navController.navigate(Routes.about(it)) },
+                    onBack = { navController.popBackStack() }
+                )
             }
             composable(
                 Routes.FORM,

@@ -59,6 +59,7 @@ fun OverviewScreen(
     onOpenAccount: (Account) -> Unit,
     onEditAccount: (Long) -> Unit,
     onLockVault: () -> Unit,
+    onOpenAbout: () -> Unit,
     /** Why a backup is due, or null when none is. */
     backupReminder: String? = null,
     onSnoozeBackup: () -> Unit = {},
@@ -83,7 +84,7 @@ fun OverviewScreen(
             // Rows of one group sit 2dp apart; sections add their own space above.
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            item { NullVaultWordmark(onLockVault = onLockVault) }
+            item { NullVaultWordmark(onLockVault = onLockVault, onOpenAbout = onOpenAbout) }
             item {
                 Column(Modifier.padding(start = 6.dp, top = 8.dp, bottom = 14.dp)) {
                     Text("Welcome back", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
