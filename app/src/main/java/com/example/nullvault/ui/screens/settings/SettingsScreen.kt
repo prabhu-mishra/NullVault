@@ -422,7 +422,7 @@ private fun GeneratorDefaultsDialog(initial: PasswordOptions, onDismiss: () -> U
             }
         },
         confirmButton = { TextButton(onClick = {
-            runCatching { PasswordOptions(length.toIntOrNull() ?: 0, upper, lower, numbers, symbols).also { it.validate() } }
+            runCatching { initial.copy(length = length.toIntOrNull() ?: 0, uppercase = upper, lowercase = lower, numbers = numbers, symbols = symbols).also { it.validate() } }
                 .onSuccess(onSave)
                 .onFailure { error = it.message }
         }) { Text("Save") } },

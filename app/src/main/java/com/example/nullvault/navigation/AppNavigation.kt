@@ -409,6 +409,7 @@ private fun VaultContent(
                     passphraseDefaults = vm.passphraseOptions,
                     passphraseModeDefault = vm.generatorPassphraseMode,
                     onPassphrasePreferencesChanged = vm::updatePassphrasePreferences,
+                    onPasswordOptionsChanged = vm::updatePasswordOptions,
                     openGeneratorOnLaunch = entry.arguments?.getBoolean("generator") == true,
                     onCancel = { navController.popBackStack() },
                     onCopyGenerated = copyPassword,

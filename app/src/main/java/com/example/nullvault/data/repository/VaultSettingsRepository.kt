@@ -59,7 +59,9 @@ class VaultSettingsRepository(context: Context, preferencesName: String = "nullv
         uppercase = preferences.getBoolean(KEY_PASSWORD_UPPER, true),
         lowercase = preferences.getBoolean(KEY_PASSWORD_LOWER, true),
         numbers = preferences.getBoolean(KEY_PASSWORD_NUMBERS, true),
-        symbols = preferences.getBoolean(KEY_PASSWORD_SYMBOLS, true)
+        symbols = preferences.getBoolean(KEY_PASSWORD_SYMBOLS, true),
+        symbolSet = PasswordOptions.cleanSymbols(preferences.getString(KEY_PASSWORD_SYMBOL_SET, null).orEmpty())
+            .ifEmpty { PasswordOptions.DEFAULT_SYMBOLS }
     )
 
     fun passphraseOptions(): PassphraseOptions {
@@ -94,6 +96,7 @@ class VaultSettingsRepository(context: Context, preferencesName: String = "nullv
             .putBoolean(KEY_PASSWORD_LOWER, options.lowercase)
             .putBoolean(KEY_PASSWORD_NUMBERS, options.numbers)
             .putBoolean(KEY_PASSWORD_SYMBOLS, options.symbols)
+            .putString(KEY_PASSWORD_SYMBOL_SET, options.symbolSet)
             .apply()
     }
 
@@ -156,6 +159,7 @@ class VaultSettingsRepository(context: Context, preferencesName: String = "nullv
         private const val KEY_PASSWORD_LOWER = "password_lower"
         private const val KEY_PASSWORD_NUMBERS = "password_numbers"
         private const val KEY_PASSWORD_SYMBOLS = "password_symbols"
+        private const val KEY_PASSWORD_SYMBOL_SET = "password_symbol_set"
         private const val KEY_GENERATOR_PASSPHRASE_MODE = "generator_passphrase_mode"
         private const val KEY_PASSPHRASE_WORDS = "passphrase_words"
         private const val KEY_PASSPHRASE_SEPARATOR = "passphrase_separator"

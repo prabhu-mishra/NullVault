@@ -58,4 +58,30 @@ class PasswordGeneratorTest {
         val generated = (1..200).map { PasswordGenerator.generate(PasswordOptions()) }.toSet()
         assertEquals(200, generated.size)
     }
+
+    @Test
+    fun onlyChosenSymbolsAreUsed() {
+        repeat(50) {
+            val password = PasswordGenerator.generate(PasswordOptions(length = 40, symbolSet = "@#"))
+            assertTrue(password.filterNot(Char::isLetterOrDigit).all { it in "@#" })
+            assertTrue(password.any { it in "@#" })
+        }
+        assertTrue(runCatching { PasswordGenerator.generate(PasswordOptions(symbolSet = "")) }.isFailure)
+        assertEquals(20, PasswordGenerator.generate(PasswordOptions(symbols = false, symbolSet = "")).length)
+    }
+
+    @Test
+    fun cleanSymbolsKeepsEachSymbolOnce() {
+        assertEquals("@#!", PasswordOptions.cleanSymbols("a@ 1@#!é#"))
+    }
+
+    @Test
+    fun ownTextIsAddedOnTopOfTheRandomCharacters() {
+        repeat(50) {
+            val password = PasswordGenerator.generate(PasswordOptions(length = 12, symbols = false), "my-text")
+            assertTrue("my-text" in password)
+            assertEquals(12 + 7, password.length)
+        }
+        assertEquals(12, PasswordGenerator.generate(PasswordOptions(length = 12), "").length)
+    }
 }
