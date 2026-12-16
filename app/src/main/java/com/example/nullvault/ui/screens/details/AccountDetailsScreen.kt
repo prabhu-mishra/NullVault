@@ -3,16 +3,13 @@ package com.example.nullvault.ui.screens.details
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,15 +20,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,28 +37,39 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.nullvault.data.model.Account
 import com.example.nullvault.data.model.AiUsageTracker
 import com.example.nullvault.data.model.CardNumbers
 import com.example.nullvault.data.model.ItemType
 import com.example.nullvault.data.model.PasswordHistoryEntry
-import com.example.nullvault.ui.components.ServiceIcon
+import com.example.nullvault.ui.components.ActionBar
+import com.example.nullvault.ui.components.BarAction
+import com.example.nullvault.ui.components.ConnectedRows
+import com.example.nullvault.ui.components.GroupTitle
+import com.example.nullvault.ui.components.ItemIcon
+import com.example.nullvault.ui.components.PillButton
+import com.example.nullvault.ui.components.RowIconButton
+import com.example.nullvault.ui.components.ScreenHeader
+import com.example.nullvault.ui.components.ShapeIconButton
 import com.example.nullvault.ui.components.VaultCard
+import com.example.nullvault.ui.components.VaultIcons
+import com.example.nullvault.ui.components.VaultRow
 import com.example.nullvault.ui.theme.VaultMuted
-import com.example.nullvault.ui.theme.VaultRed
 import com.example.nullvault.utils.Totp
-import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.delay
+
+private const val MASK = "••••••••••"
 
 @Composable
 fun AccountDetailsScreen(
@@ -82,14 +87,9 @@ fun AccountDetailsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var passwordVisible by remember(account.id) { mutableStateOf(false) }
     var notesExpanded by remember(account.id) { mutableStateOf(true) }
-    val favoriteScale by animateFloatAsState(if (account.favorite) 1.14f else 1f, tween(180), label = "detail-favorite")
     val websiteUri = remember(account.url) { normalizeWebsiteUrl(account.url) }
     val usernameLabel = if (account.username.contains('@')) "Email" else "Username"
-    val hasUsername = account.username.isNotBlank()
-    val hasPassword = account.password.isNotBlank()
-    val hasWebsite = account.url.isNotBlank()
 
     LaunchedEffect(account.id, account.aiUsageTrackingEnabled, account.aiResetDay, account.aiNextResetAtMillis, account.aiLimitReached) {
         val updated = AiUsageTracker.advanceIfDue(account)
@@ -97,277 +97,215 @@ fun AccountDetailsScreen(
     }
 
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", Modifier.clickable(onClick = onBack).padding(end = 14.dp), fontSize = 30.sp, color = MaterialTheme.colorScheme.onBackground)
-            ServiceIcon(account.service, account.url)
-            Spacer(Modifier.width(12.dp))
+        ScreenHeader(account.itemType.label, onBack = onBack) {
+            ShapeIconButton(
+                if (account.favorite) VaultIcons.StarFilled else VaultIcons.Star,
+                if (account.favorite) "Remove from favorites" else "Add to favorites",
+                onToggleFavorite,
+                tint = if (account.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            )
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            ItemIcon(account)
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(account.service, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (account.nickname.isNotBlank()) Text(account.nickname, fontSize = 13.sp, color = VaultMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${account.category.ifBlank { "Uncategorised" }} · Modified ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(account.updatedAt))}", fontSize = 11.sp, color = VaultMuted, maxLines = 2)
-            }
-            TextButton(onClick = onToggleFavorite) {
-                Text(if (account.favorite) "★" else "☆", Modifier.graphicsLayer { scaleX = favoriteScale; scaleY = favoriteScale }, color = if (account.favorite) VaultRed else VaultMuted, fontSize = 24.sp)
+                Text(account.service, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    listOf(account.nickname, account.category.ifBlank { "Uncategorised" }).filter(String::isNotBlank).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium, color = VaultMuted, maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
             }
         }
-
-        when (account.itemType) {
-            ItemType.Card -> VaultCard(Modifier.fillMaxWidth()) {
-                SectionLabel("CARD")
-                Spacer(Modifier.height(8.dp))
-                val rows = buildList<@Composable () -> Unit> {
-                    if (account.cardholderName.isNotBlank()) add { CopyableDetailRow("Cardholder", account.cardholderName, "Copy cardholder name") { onCopy("Cardholder name", account.cardholderName) } }
-                    if (account.cardNumber.isNotBlank()) add {
-                        SecretDetailRow("Card number", CardNumbers.formatted(account.cardNumber), "•••• ${CardNumbers.lastFour(account.cardNumber)}") {
-                            onCopySecret("Card number", CardNumbers.digits(account.cardNumber))
-                        }
-                    }
-                    if (account.cardExpiry.isNotBlank()) add { CopyableDetailRow("Expires", account.cardExpiry, "Copy expiry date") { onCopy("Expiry date", account.cardExpiry) } }
-                    if (account.cardSecurityCode.isNotBlank()) add { SecretDetailRow("CVV", account.cardSecurityCode) { onCopySecret("CVV", account.cardSecurityCode) } }
-                    if (account.cardPin.isNotBlank()) add { SecretDetailRow("PIN", account.cardPin) { onCopySecret("PIN", account.cardPin) } }
+        ActionBar(listOfNotNull(
+            BarAction(VaultIcons.Edit, "Edit", onClick = onEdit),
+            websiteUri?.let { uri ->
+                BarAction(VaultIcons.OpenLink, "Open site") {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                        .onFailure { Toast.makeText(context, "No browser is available to open this website.", Toast.LENGTH_SHORT).show() }
                 }
-                if (rows.isEmpty()) Text("No card details have been added yet.", color = VaultMuted, fontSize = 13.sp)
-                rows.forEachIndexed { index, row ->
-                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                    row()
-                }
-            }
-            ItemType.Wifi -> VaultCard(Modifier.fillMaxWidth()) {
-                SectionLabel("WI-FI NETWORK")
-                Spacer(Modifier.height(8.dp))
-                CopyableDetailRow("Network name", account.service, "Copy network name") { onCopy("Network name", account.service) }
-                if (account.password.isNotBlank()) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                    SecretDetailRow("Password", account.password) { onCopyPassword(account.password) }
-                }
-                if (account.wifiSecurity.isNotBlank()) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                    Column(Modifier.padding(vertical = 9.dp)) {
-                        Text("SECURITY", fontSize = 11.sp, color = VaultMuted)
-                        Text(account.wifiSecurity, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp)
-                    }
-                }
-            }
-            ItemType.Note -> Unit
-            ItemType.Login -> LoginInformationCard(account, usernameLabel, hasUsername, hasPassword, hasWebsite, websiteUri, passwordVisible, { passwordVisible = !passwordVisible }, onCopy, onCopyPassword)
-        }
+            },
+            BarAction(VaultIcons.Trash, "Delete", danger = true, onClick = onDelete)
+        ))
 
         TotpCard(account.totpSecret, onCopyTotp)
 
-        if (account.passwordHistory.isNotEmpty()) {
-            PasswordHistoryCard(account.passwordHistory, onCopyPassword, onClearPasswordHistory)
+        when (account.itemType) {
+            ItemType.Login -> DetailGroup(
+                "Login details",
+                buildList {
+                    if (account.username.isNotBlank()) add { CopyRow(usernameLabel, account.username) { onCopy(usernameLabel, account.username) } }
+                    if (account.password.isNotBlank()) add { SecretRow("Password", account.password) { onCopyPassword(account.password) } }
+                    if (account.url.isNotBlank()) add {
+                        CopyRow("Website", account.url, if (websiteUri == null) "This address cannot be opened as a web link" else null) { onCopy("Website", account.url) }
+                    }
+                },
+                "No login details have been added yet."
+            )
+            ItemType.Card -> DetailGroup(
+                "Card details",
+                buildList {
+                    if (account.cardholderName.isNotBlank()) add { CopyRow("Cardholder", account.cardholderName) { onCopy("Cardholder name", account.cardholderName) } }
+                    if (account.cardNumber.isNotBlank()) add {
+                        SecretRow("Card number", CardNumbers.formatted(account.cardNumber), "•••• ${CardNumbers.lastFour(account.cardNumber)}") {
+                            onCopySecret("Card number", CardNumbers.digits(account.cardNumber))
+                        }
+                    }
+                    if (account.cardExpiry.isNotBlank()) add { CopyRow("Expires", account.cardExpiry) { onCopy("Expiry date", account.cardExpiry) } }
+                    if (account.cardSecurityCode.isNotBlank()) add { SecretRow("CVV", account.cardSecurityCode) { onCopySecret("CVV", account.cardSecurityCode) } }
+                    if (account.cardPin.isNotBlank()) add { SecretRow("PIN", account.cardPin) { onCopySecret("PIN", account.cardPin) } }
+                },
+                "No card details have been added yet."
+            )
+            ItemType.Wifi -> DetailGroup(
+                "Network details",
+                buildList {
+                    add { CopyRow("Network name", account.service) { onCopy("Network name", account.service) } }
+                    if (account.password.isNotBlank()) add { SecretRow("Password", account.password) { onCopyPassword(account.password) } }
+                    if (account.wifiSecurity.isNotBlank()) add { ValueRow("Security", account.wifiSecurity) }
+                }
+            )
+            ItemType.Note -> Unit
         }
 
-        if (account.aiServiceTags.isNotEmpty()) {
+        if (account.notes.isNotBlank()) Column {
+            GroupTitle(if (account.itemType == ItemType.Note) "Note" else "Notes")
             VaultCard(Modifier.fillMaxWidth()) {
-                Text("AI SERVICE TRACKER", fontSize = 11.sp, letterSpacing = 1.2.sp, color = VaultRed, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
-                account.aiServiceTags.chunked(2).forEach { rowTags ->
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        rowTags.forEach { tag ->
-                            Surface(
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp),
-                                color = VaultRed.copy(alpha = .12f)
-                            ) {
-                                Text(tag, Modifier.padding(horizontal = 10.dp, vertical = 8.dp), color = VaultRed, fontSize = 12.sp, maxLines = 1)
-                            }
-                        }
-                    }
-                }
-                if (account.aiUsageTrackingEnabled) {
-                    HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outline)
-                    Text("USAGE STATUS", fontSize = 10.sp, color = VaultMuted, fontFamily = FontFamily.Monospace)
-                    Text(
-                        if (account.aiLimitReached) "Limit Reached" else "Tracking enabled",
-                        color = if (account.aiLimitReached) VaultRed else MaterialTheme.colorScheme.onSurface,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = 3.dp)
-                    )
-                    val nextReset = account.aiNextResetAtMillis ?: account.aiResetDay?.let { AiUsageTracker.nextResetAtMillis(it) }
-                    nextReset?.let {
-                        Text(
-                            "Next reset · ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it))}",
-                            color = VaultMuted,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                    }
-                    if (account.aiLimitReached) {
-                        TextButton(onClick = { onUpdateTracker(account.copy(aiLimitReached = false)) }) {
-                            Text("Clear Limit Reached", color = VaultRed)
-                        }
-                    } else {
-                        OutlinedButton(onClick = { onUpdateTracker(account.copy(aiLimitReached = true)) }) {
-                            Text("Mark Limit Reached", color = VaultRed)
-                        }
-                    }
-                } else {
-                    Text("Usage tracking is off.", color = VaultMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-                }
+                SelectionContainer { Text(account.notes, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface) }
             }
         }
 
-        if (account.notes.isNotBlank()) {
-            VaultCard(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().clickable { notesExpanded = !notesExpanded }, verticalAlignment = Alignment.CenterVertically) {
-                    Text("NOTES", Modifier.weight(1f), fontSize = 10.sp, letterSpacing = 1.sp, color = VaultMuted, fontFamily = FontFamily.Monospace)
-                    Text(if (notesExpanded) "−" else "+", color = VaultRed, fontSize = 18.sp)
-                }
-                AnimatedContent(
-                    targetState = notesExpanded,
-                    transitionSpec = { fadeIn(tween(150)) + slideInVertically(tween(150)) { it / 8 } togetherWith fadeOut(tween(100)) },
-                    label = "notes-expand"
-                ) { expanded ->
-                    if (expanded) Text(account.notes, Modifier.fillMaxWidth().padding(top = 8.dp), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
-        }
+        if (account.passwordHistory.isNotEmpty()) PasswordHistory(account.passwordHistory, onCopyPassword, onClearPasswordHistory)
 
-        Button(onClick = onEdit, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = VaultRed)) {
-            Text("Edit account")
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onDelete) { Text("Delete account", color = VaultMuted) }
-            if (websiteUri != null) TextButton(onClick = {
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, websiteUri)) }
-                    .onFailure { Toast.makeText(context, "No browser is available to open this website.", Toast.LENGTH_SHORT).show() }
-            }) { Text("Open Website", color = VaultRed) }
-        }
+        if (account.aiServiceTags.isNotEmpty()) AiTracker(account, onUpdateTracker)
+
+        Text(
+            "Modified ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(account.updatedAt))}",
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            style = MaterialTheme.typography.bodySmall, color = VaultMuted, textAlign = TextAlign.Center
+        )
     }
 }
 
 @Composable
-private fun LoginInformationCard(
-    account: Account,
-    usernameLabel: String,
-    hasUsername: Boolean,
-    hasPassword: Boolean,
-    hasWebsite: Boolean,
-    websiteUri: Uri?,
-    passwordVisible: Boolean,
-    onTogglePassword: () -> Unit,
-    onCopy: (label: String, value: String) -> Unit,
-    onCopyPassword: (String) -> Unit
-) {
-    VaultCard(Modifier.fillMaxWidth()) {
-        Text("ACCOUNT INFORMATION", fontSize = 11.sp, letterSpacing = 1.2.sp, color = VaultRed, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
-        Spacer(Modifier.height(8.dp))
-        if (!hasUsername && !hasPassword && !hasWebsite) {
-            Text("No login details have been added yet.", color = VaultMuted, fontSize = 13.sp)
-        }
-        if (hasUsername) {
-            CopyableDetailRow(usernameLabel, account.username, "Copy $usernameLabel") {
-                onCopy(usernameLabel, account.username)
-            }
-        }
-        if (hasUsername && (hasPassword || hasWebsite)) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        if (hasPassword) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(vertical = 9.dp)) {
-                    Text("PASSWORD", fontSize = 11.sp, color = VaultMuted)
-                    Text(
-                        if (passwordVisible) account.password else "••••••••••",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 15.sp,
-                        maxLines = if (passwordVisible) 2 else 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                TextButton(onClick = onTogglePassword) {
-                    AnimatedContent(
-                        targetState = passwordVisible,
-                        transitionSpec = { fadeIn(tween(130)) + slideInVertically(tween(130)) { it / 4 } togetherWith fadeOut(tween(100)) },
-                        label = "password-reveal"
-                    ) { shown -> Text(if (shown) "HIDE" else "SHOW", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = VaultRed) }
-                }
-                CopyIconButton("Copy password") { onCopyPassword(account.password) }
-            }
-        }
-        if (hasPassword && hasWebsite) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        if (hasWebsite) {
-            CopyableDetailRow("Website", account.url, "Copy website", maxLines = 2) {
-                onCopy("Website", account.url)
-            }
-        }
-        if (hasWebsite && websiteUri == null) {
-            Text("This website address cannot be opened as a web link.", color = VaultMuted, fontSize = 11.sp)
-        }
+private fun DetailGroup(title: String, rows: List<@Composable () -> Unit>, empty: String = "") {
+    Column {
+        GroupTitle(title)
+        if (rows.isEmpty()) VaultCard(Modifier.fillMaxWidth()) {
+            Text(empty, style = MaterialTheme.typography.bodyMedium, color = VaultMuted)
+        } else ConnectedRows(rows)
     }
 }
 
+/** A small label over its value, with buttons at the end. */
 @Composable
-private fun SectionLabel(text: String) {
-    Text(text, fontSize = 11.sp, letterSpacing = 1.2.sp, color = VaultRed, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
+private fun ValueRow(label: String, value: String, note: String? = null, mono: Boolean = false, buttons: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 11.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = VaultMuted)
+            Text(
+                value,
+                style = MaterialTheme.typography.bodyLarge.let { if (mono) it.copy(fontFamily = FontFamily.Monospace) else it },
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = VaultMuted)
+        }
+        buttons()
+    }
 }
 
-/** A masked value with SHOW/HIDE and copy. [masked] defaults to dots. */
+private fun String.inSentence() = if (all { !it.isLowerCase() }) this else lowercase()
+
 @Composable
-private fun SecretDetailRow(label: String, value: String, masked: String = "••••••••••", onCopy: () -> Unit) {
+private fun CopyRow(label: String, value: String, note: String? = null, onCopy: () -> Unit) {
+    ValueRow(label, value, note) { RowIconButton(VaultIcons.Copy, "Copy ${label.inSentence()}", onCopy) }
+}
+
+/** A masked value that can be shown and copied. [masked] defaults to dots. */
+@Composable
+private fun SecretRow(label: String, value: String, masked: String = MASK, note: String? = null, onCopy: () -> Unit) {
     var visible by remember(value) { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(vertical = 9.dp)) {
-            Text(label.uppercase(), fontSize = 11.sp, color = VaultMuted)
-            Text(if (visible) value else masked, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        TextButton(onClick = { visible = !visible }) {
-            Text(if (visible) "HIDE" else "SHOW", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = VaultRed)
-        }
-        CopyIconButton("Copy ${if (label.all { it.isUpperCase() }) label else label.lowercase()}", onCopy)
+    ValueRow(label, if (visible) value else masked, note, mono = visible) {
+        RowIconButton(if (visible) VaultIcons.EyeOff else VaultIcons.Eye, "${if (visible) "Hide" else "Show"} ${label.inSentence()}", { visible = !visible })
+        RowIconButton(VaultIcons.Copy, "Copy ${label.inSentence()}", onCopy)
     }
 }
 
 @Composable
-private fun PasswordHistoryCard(
-    history: List<PasswordHistoryEntry>,
-    onCopy: (String) -> Unit,
-    onClear: () -> Unit
-) {
+private fun PasswordHistory(history: List<PasswordHistoryEntry>, onCopy: (String) -> Unit, onClear: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    var revealed by remember { mutableStateOf(setOf<Int>()) }
     var confirmClear by remember { mutableStateOf(false) }
-    VaultCard(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
-            Text("PASSWORD HISTORY · ${history.size}", Modifier.weight(1f), fontSize = 11.sp, letterSpacing = 1.2.sp, color = VaultRed, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
-            Text(if (expanded) "−" else "+", color = VaultRed, fontSize = 18.sp)
+    val rows = buildList<@Composable () -> Unit> {
+        add {
+            VaultRow(
+                "Password history",
+                modifier = Modifier.semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" },
+                summary = "${history.size} previous ${if (history.size == 1) "password" else "passwords"}",
+                icon = VaultIcons.History, iconShape = 1,
+                onClick = { expanded = !expanded }
+            ) {
+                val turn by animateFloatAsState(if (expanded) 180f else 0f, label = "history")
+                Icon(VaultIcons.ChevronDown, null, Modifier.rotate(turn), tint = VaultMuted)
+            }
         }
         if (expanded) {
-            history.forEachIndexed { index, entry ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).padding(vertical = 9.dp)) {
-                        Text(
-                            if (index in revealed) entry.password else "••••••••••",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 15.sp,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            "Replaced ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entry.replacedAt))}",
-                            fontSize = 11.sp,
-                            color = VaultMuted
-                        )
-                    }
-                    TextButton(onClick = { revealed = if (index in revealed) revealed - index else revealed + index }) {
-                        Text(if (index in revealed) "HIDE" else "SHOW", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = VaultRed)
-                    }
-                    CopyIconButton("Copy old password") { onCopy(entry.password) }
+            history.forEach { entry ->
+                add {
+                    SecretRow("Old password", entry.password, note = "Replaced ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entry.replacedAt))}") { onCopy(entry.password) }
                 }
             }
-            TextButton(onClick = { confirmClear = true }) { Text("Clear history", color = VaultMuted) }
+            add { VaultRow("Clear history", icon = VaultIcons.Trash, iconShape = 2, danger = true, onClick = { confirmClear = true }) }
         }
     }
-    if (confirmClear) androidx.compose.material3.AlertDialog(
+    ConnectedRows(rows, Modifier.padding(top = 10.dp))
+    if (confirmClear) AlertDialog(
         onDismissRequest = { confirmClear = false },
         title = { Text("Clear password history?") },
         text = { Text("The ${history.size} previous passwords will be removed. The current password is not changed.") },
-        confirmButton = { TextButton(onClick = { confirmClear = false; onClear() }) { Text("Clear", color = VaultRed) } },
+        confirmButton = { TextButton(onClick = { confirmClear = false; onClear() }) { Text("Clear", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } }
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AiTracker(account: Account, onUpdateTracker: (Account) -> Unit) {
+    Column {
+        GroupTitle("AI service tracker")
+        VaultCard(Modifier.fillMaxWidth()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                account.aiServiceTags.forEach { tag ->
+                    Text(
+                        tag,
+                        Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 7.dp),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            if (account.aiUsageTrackingEnabled) {
+                Text(
+                    if (account.aiLimitReached) "Limit reached" else "Tracking on",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (account.aiLimitReached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                )
+                val nextReset = account.aiNextResetAtMillis ?: account.aiResetDay?.let { AiUsageTracker.nextResetAtMillis(it) }
+                nextReset?.let {
+                    Text("Next reset ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it))}", style = MaterialTheme.typography.bodySmall, color = VaultMuted)
+                }
+                Spacer(Modifier.height(12.dp))
+                PillButton(
+                    if (account.aiLimitReached) "Clear limit reached" else "Mark limit reached",
+                    { onUpdateTracker(account.copy(aiLimitReached = !account.aiLimitReached)) },
+                    Modifier.fillMaxWidth()
+                )
+            } else Text("Usage tracking is off.", style = MaterialTheme.typography.bodySmall, color = VaultMuted)
+        }
+    }
 }
 
 @Composable
@@ -381,66 +319,38 @@ private fun TotpCard(secret: String, onCopy: (String) -> Unit) {
             delay(1_000L - now % 1_000L)
         }
     }
-    VaultCard(Modifier.fillMaxWidth()) {
-        Text("TWO-FACTOR CODE", fontSize = 11.sp, letterSpacing = 1.2.sp, color = VaultRed, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
-        if (config == null) {
-            Text("The saved setup key is invalid. Edit the account to fix it.", color = VaultMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            return@VaultCard
-        }
-        val code = Totp.generate(config, now)
-        val formatted = if (code.code.length == 6) code.code.chunked(3).joinToString(" ") else code.code
-        val expiring = code.secondsRemaining <= 5
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(vertical = 9.dp)) {
+    Column {
+        GroupTitle("Two-factor code")
+        VaultCard(Modifier.fillMaxWidth()) {
+            if (config == null) {
+                Text("The saved setup key is invalid. Edit the account to fix it.", style = MaterialTheme.typography.bodyMedium, color = VaultMuted)
+                return@VaultCard
+            }
+            val code = Totp.generate(config, now)
+            val formatted = if (code.code.length == 6) code.code.chunked(3).joinToString(" ") else code.code
+            val accent = if (code.secondsRemaining <= 5) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     formatted,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                    letterSpacing = 2.sp,
-                    color = if (expiring) VaultRed else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.semantics { contentDescription = "Two-factor code ${code.code}" }
+                    Modifier.weight(1f).semantics { contentDescription = "Two-factor code ${code.code}" },
+                    style = MaterialTheme.typography.headlineLarge.copy(fontFamily = FontFamily.Monospace),
+                    color = accent,
+                    maxLines = 1
                 )
-                Text("Refreshes in ${code.secondsRemaining}s", fontSize = 11.sp, color = VaultMuted)
+                Box(Modifier.semantics { contentDescription = "${code.secondsRemaining} seconds left" }, contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(
+                        progress = { code.secondsRemaining / code.periodSeconds.toFloat() },
+                        modifier = Modifier.size(40.dp),
+                        color = accent,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        strokeWidth = 3.dp
+                    )
+                    Text(code.secondsRemaining.toString(), style = MaterialTheme.typography.labelMedium, color = VaultMuted)
+                }
+                Spacer(Modifier.width(4.dp))
+                RowIconButton(VaultIcons.Copy, "Copy two-factor code", { onCopy(code.code) })
             }
-            CopyIconButton("Copy two-factor code") { onCopy(code.code) }
         }
-        LinearProgressIndicator(
-            progress = { code.secondsRemaining / code.periodSeconds.toFloat() },
-            modifier = Modifier.fillMaxWidth().height(3.dp),
-            color = VaultRed,
-            trackColor = MaterialTheme.colorScheme.outline,
-            drawStopIndicator = {}
-        )
-    }
-}
-
-@Composable
-private fun CopyableDetailRow(
-    label: String,
-    value: String,
-    contentDescription: String,
-    maxLines: Int = 1,
-    onCopy: () -> Unit
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(vertical = 9.dp)) {
-            Text(label.uppercase(), fontSize = 11.sp, color = VaultMuted)
-            Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
-        }
-        CopyIconButton(contentDescription, onCopy)
-    }
-}
-
-@Composable
-private fun CopyIconButton(contentDescription: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
-        Text(
-            "⧉",
-            color = VaultMuted,
-            fontSize = 20.sp,
-            modifier = Modifier.semantics { this.contentDescription = contentDescription }
-        )
     }
 }
 

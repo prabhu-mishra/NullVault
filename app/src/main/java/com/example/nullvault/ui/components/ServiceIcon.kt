@@ -1,5 +1,6 @@
 package com.example.nullvault.ui.components
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -15,7 +16,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -272,11 +272,19 @@ internal fun serviceIconLogoResource(kind: ServiceIconKind): Int? = when (kind) 
     else -> null
 }
 
+private val MonogramShape = WavyShape(9)
+
 @Composable
 fun ServiceIcon(service: String, url: String, modifier: Modifier = Modifier) {
     val kind = resolveServiceIconKind(service, url)
     val mark = serviceMark(service, kind)
-    Surface(modifier = modifier, shape = RoundedCornerShape(14.dp), color = mark.background) {
+    val monogram = kind == ServiceIconKind.Generic || kind == ServiceIconKind.GenericWebsite
+    val ink = if (monogram) MaterialTheme.colorScheme.onSurface else mark.ink
+    Surface(
+        modifier = modifier,
+        shape = if (monogram) MonogramShape else RoundedCornerShape(14.dp),
+        color = if (monogram) MaterialTheme.colorScheme.surfaceVariant else mark.background
+    ) {
         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
             when {
                 mark.logo != null && mark.fillsTile -> Image(
@@ -292,7 +300,7 @@ fun ServiceIcon(service: String, url: String, modifier: Modifier = Modifier) {
                     contentScale = ContentScale.Fit
                 )
                 kind == ServiceIconKind.GenericGaming -> GameControllerMark(mark.ink)
-                kind == ServiceIconKind.GenericWebsite -> WebsiteMark(mark.ink)
+                kind == ServiceIconKind.GenericWebsite -> WebsiteMark(ink)
                 mark.brandInitials -> Text(
                     text = mark.initials,
                     color = mark.ink,
@@ -302,8 +310,7 @@ fun ServiceIcon(service: String, url: String, modifier: Modifier = Modifier) {
                 )
                 else -> Text(
                     text = mark.initials,
-                    color = mark.ink,
-                    fontFamily = FontFamily.Monospace,
+                    color = ink,
                     fontWeight = FontWeight.Bold,
                     fontSize = if (mark.initials.length == 1) 20.sp else 13.sp
                 )

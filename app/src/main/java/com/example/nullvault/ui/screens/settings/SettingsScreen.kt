@@ -1,49 +1,48 @@
 package com.example.nullvault.ui.screens.settings
 
 import android.net.Uri
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.nullvault.BuildConfig
 import com.example.nullvault.data.model.Account
 import com.example.nullvault.data.repository.ThemeMode
-import com.example.nullvault.BuildConfig
-import com.example.nullvault.ui.components.SettingRow
-import com.example.nullvault.ui.components.SettingsSection
-import com.example.nullvault.ui.components.ThemeChoice
+import com.example.nullvault.ui.components.ChoiceDialog
+import com.example.nullvault.ui.components.ConnectedRows
+import com.example.nullvault.ui.components.FootNote
+import com.example.nullvault.ui.components.GroupTitle
+import com.example.nullvault.ui.components.OptionSwitch
+import com.example.nullvault.ui.components.PickerField
+import com.example.nullvault.ui.components.RowIconButton
+import com.example.nullvault.ui.components.RowValue
+import com.example.nullvault.ui.components.ScreenHeader
+import com.example.nullvault.ui.components.SegmentedTabs
+import com.example.nullvault.ui.components.SwitchRow
+import com.example.nullvault.ui.components.VaultIcons
+import com.example.nullvault.ui.components.VaultRow
+import com.example.nullvault.ui.components.VaultTextField
 import com.example.nullvault.ui.theme.VaultMuted
 import com.example.nullvault.utils.PasswordOptions
 
@@ -83,8 +82,8 @@ fun SettingsScreen(
     onDismissRestoreBackup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var autoLockExpanded by remember { mutableStateOf(false) }
-    var timeoutExpanded by remember { mutableStateOf(false) }
+    var autoLockOpen by remember { mutableStateOf(false) }
+    var timeoutOpen by remember { mutableStateOf(false) }
     var categoryDialog by remember { mutableStateOf<CategoryDialog?>(null) }
     var resetConfirmation by remember { mutableStateOf(false) }
     var generatorDialogOpen by remember { mutableStateOf(false) }
@@ -93,196 +92,167 @@ fun SettingsScreen(
     var backupPassphrase by remember(restoreUri) { mutableStateOf("") }
     var backupPassphraseError by remember { mutableStateOf<String?>(null) }
     var categoriesExpanded by remember { mutableStateOf(false) }
-    var passwordGenerationExpanded by remember { mutableStateOf(false) }
-    var vaultManagementExpanded by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        item { ScreenHeader("Settings") }
         item {
-            Column(Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
-                Text("Settings", fontSize = 25.sp, color = MaterialTheme.colorScheme.onBackground)
-                Text("Appearance & preferences", fontSize = 13.sp, color = VaultMuted)
-            }
+            SettingsGroup(
+                "Appearance",
+                {
+                    Column {
+                        VaultRow("Theme", summary = "Dark, light, or the same as your device", icon = VaultIcons.Palette, iconShape = 0)
+                        SegmentedTabs(
+                            listOf(ThemeMode.Dark to "Dark", ThemeMode.Light to "Light", ThemeMode.System to "System"),
+                            themeMode,
+                            onThemeChange,
+                            Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
+                        )
+                    }
+                },
+                { SwitchRow("Hide app preview", "Keeps account details out of the app switcher and screenshots", hideInRecents, onHideInRecentsChange, VaultIcons.EyeOff, 1) }
+            )
         }
         item {
-            SettingsSection("◉  Appearance") {
-                SettingRow("Theme mode", "Choose dark, light, or follow your device")
-                HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outline)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeChoice("Dark", themeMode == ThemeMode.Dark, { onThemeChange(ThemeMode.Dark) }, Modifier.weight(1f))
-                    ThemeChoice("Light", themeMode == ThemeMode.Light, { onThemeChange(ThemeMode.Light) }, Modifier.weight(1f))
-                    ThemeChoice("System", themeMode == ThemeMode.System, { onThemeChange(ThemeMode.System) }, Modifier.weight(1f))
-                }
-                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
-                PrivacySwitch("Hide app preview", "Prevent account details appearing in app switcher screenshots", hideInRecents, onHideInRecentsChange)
-            }
-        }
-        item {
-            SettingsSection("◈  Security & auto-lock") {
-                Text("Prototype: account data is encrypted at rest with AES-GCM and an Android Keystore key. The biometric prompt gates app access; the encryption key is not configured for per-operation biometric authorization. Security has not been independently reviewed, and there is no cloud sync.", color = VaultMuted, fontSize = 13.sp)
-                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
-                PrivacySwitch(
-                    "Biometric or device unlock",
-                    when {
-                        !biometricAvailable -> "Set up a device screen lock or biometric in Android Settings first"
-                        !biometricsEnrolled -> "No fingerprint or face is enrolled; Android device PIN, pattern, or password is available"
-                        else -> "Require system authentication after the selected lock timeout"
-                    },
-                    biometricEnabled,
-                    onCheckedChange = { enabled ->
-                        if (enabled) authenticationSetupConfirmation = true else onBiometricChange(false)
-                    },
-                    enabled = biometricAvailable
-                )
-                if (!biometricEnabled) {
-                    Text(
-                        "Optional setup: enable this to require Android device authentication after the chosen timeout. NullVault uses your existing system credential and does not create a separate PIN.",
-                        color = VaultMuted,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(top = 6.dp)
+            SettingsGroup(
+                "Security",
+                {
+                    SwitchRow(
+                        "Biometric or device unlock",
+                        when {
+                            !biometricAvailable -> "Set up a device screen lock or biometric in Android Settings first"
+                            !biometricsEnrolled -> "No fingerprint or face is enrolled; your device PIN, pattern or password is used"
+                            biometricEnabled -> "Asks for your fingerprint, face or screen lock"
+                            else -> "Uses your existing screen lock. NullVault has no separate PIN."
+                        },
+                        biometricEnabled,
+                        { enabled -> if (enabled) authenticationSetupConfirmation = true else onBiometricChange(false) },
+                        VaultIcons.Lock, 2,
+                        enabled = biometricAvailable
+                    )
+                },
+                if (biometricEnabled) {
+                    {
+                        VaultRow("Auto-lock", summary = "After NullVault leaves the screen", icon = VaultIcons.Timer, iconShape = 3, onClick = { autoLockOpen = true }) {
+                            RowValue(autoLockMinutes.label())
+                        }
+                    }
+                } else null,
+                if (!biometricAvailable || !biometricsEnrolled) {
+                    {
+                        VaultRow(
+                            if (biometricAvailable) "Enroll a fingerprint or face" else "Open Android security settings",
+                            summary = "In Android Settings", icon = VaultIcons.OpenLink, iconShape = 0, onClick = onOpenDeviceSecuritySettings
+                        )
+                    }
+                } else null,
+                {
+                    VaultRow(
+                        "How your vault is protected",
+                        summary = "Prototype: data is encrypted at rest with AES-GCM and an Android Keystore key. The unlock prompt gates access to the app; the key itself is not tied to each unlock. Security has not been independently reviewed. There is no cloud sync.",
+                        icon = VaultIcons.Shield, iconShape = 1
                     )
                 }
-                if (!biometricAvailable || !biometricsEnrolled) {
-                    OutlinedButton(onClick = onOpenDeviceSecuritySettings, modifier = Modifier.padding(top = 8.dp)) {
-                        Text(if (biometricAvailable) "Enroll biometrics in Android Settings" else "Open Android security settings")
-                    }
-                }
-                if (biometricEnabled) {
-                    HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outline)
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clickable { autoLockExpanded = true },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text("Auto-lock timeout", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
-                            Text("Lock NullVault after it leaves the foreground", color = VaultMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
-                        }
-                        Box {
-                            OutlinedButton(onClick = { autoLockExpanded = true }) { Text(autoLockMinutes.label()) }
-                            DropdownMenu(expanded = autoLockExpanded, onDismissRequest = { autoLockExpanded = false }) {
-                                listOf(0, 1, 5, 10, 30, 60).forEach { minutes ->
-                                    DropdownMenuItem(text = { Text(minutes.label()) }, onClick = {
-                                        onAutoLockChange(minutes)
-                                        autoLockExpanded = false
-                                    })
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            )
         }
         item {
-            SettingsSection("⌨  Autofill") {
-                SettingRow(
-                    "Fill logins in other apps",
-                    when {
-                        !autofillSupported -> "Requires Android 8 or newer"
-                        autofillEnabled -> "On · NullVault asks you to authenticate before filling"
-                        else -> "Off · choose NullVault as your autofill service"
-                    }
-                )
-                if (autofillSupported) {
-                    OutlinedButton(onClick = onSetupAutofill, modifier = Modifier.padding(top = 8.dp)) {
-                        Text(if (autofillEnabled) "Change autofill service" else "Turn on autofill")
-                    }
+            SettingsGroup(
+                "Autofill",
+                {
+                    VaultRow(
+                        "Fill logins in other apps",
+                        summary = when {
+                            !autofillSupported -> "Requires Android 8 or newer"
+                            autofillEnabled -> "NullVault asks you to authenticate before filling"
+                            else -> "Choose NullVault as your autofill service"
+                        },
+                        icon = VaultIcons.Fill, iconShape = 3,
+                        enabled = autofillSupported,
+                        onClick = onSetupAutofill
+                    ) { if (autofillSupported) RowValue(if (autofillEnabled) "On" else "Off") }
                 }
-            }
+            )
         }
         item {
-            SettingsSection("◇  Clipboard privacy") {
-                PrivacySwitch("Clear copied passwords", "Clear the app's password clip after a delay if it has not been replaced", clipboardCleanupEnabled, onClipboardCleanupChange)
+            SettingsGroup(
+                "Clipboard",
+                { SwitchRow("Clear copied passwords", "Removes a copied password after a delay, unless you copied something else", clipboardCleanupEnabled, onClipboardCleanupChange, VaultIcons.Clipboard, 1) },
                 if (clipboardCleanupEnabled) {
-                    HorizontalDivider(Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outline)
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clickable { timeoutExpanded = true },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text("Clipboard cleanup delay", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
-                            Text("Clear copied passwords after this delay", color = VaultMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
-                        }
-                        Box {
-                            OutlinedButton(onClick = { timeoutExpanded = true }) { Text("${clipboardTimeoutSeconds} seconds") }
-                            DropdownMenu(expanded = timeoutExpanded, onDismissRequest = { timeoutExpanded = false }) {
-                                listOf(30, 60, 120, 300, 600).forEach { seconds ->
-                                    DropdownMenuItem(text = { Text("$seconds seconds") }, onClick = {
-                                        onClipboardTimeoutChange(seconds)
-                                        timeoutExpanded = false
-                                    })
-                                }
-                            }
+                    {
+                        VaultRow("Clear after", icon = VaultIcons.Timer, iconShape = 2, onClick = { timeoutOpen = true }) {
+                            RowValue(clipboardTimeoutSeconds.secondsLabel())
                         }
                     }
-                }
-            }
+                } else null
+            )
         }
         item {
-            CollapsibleSettingsSection(
-                title = "▤  Categories",
-                expanded = categoriesExpanded,
-                onToggle = { categoriesExpanded = !categoriesExpanded }
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                        Text("Account Categories", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
-                        Text("${categories.size} available · changes are saved on this device", color = VaultMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
-                    }
-                    TextButton(onClick = { categoryDialog = CategoryDialog.Add }) {
-                        Text("+ Add", color = MaterialTheme.colorScheme.primary)
-                    }
+            val header: @Composable () -> Unit = {
+                VaultRow(
+                    "Categories",
+                    modifier = Modifier.semantics { stateDescription = if (categoriesExpanded) "Expanded" else "Collapsed" },
+                    summary = "${categories.size} available",
+                    icon = VaultIcons.Folder, iconShape = 0,
+                    onClick = { categoriesExpanded = !categoriesExpanded }
+                ) {
+                    val turn by animateFloatAsState(if (categoriesExpanded) 180f else 0f, label = "categories")
+                    Icon(VaultIcons.ChevronDown, null, Modifier.rotate(turn), tint = VaultMuted)
                 }
-                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outline)
-                categories.forEach { category ->
+            }
+            val rows: List<@Composable () -> Unit> = if (!categoriesExpanded) emptyList() else categories.map { category ->
+                {
                     val count = accounts.count { it.category.equals(category, true) || (category == "Other" && it.category.isBlank()) }
-                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(category, color = MaterialTheme.colorScheme.onSurface)
-                            Text("$count accounts", color = VaultMuted, fontSize = 11.sp)
+                    VaultRow(category, summary = "$count ${if (count == 1) "item" else "items"}") {
+                        Row {
+                            RowIconButton(VaultIcons.Edit, "Rename $category", { categoryDialog = CategoryDialog.Rename(category) })
+                            RowIconButton(VaultIcons.Trash, "Delete $category", { categoryDialog = CategoryDialog.Delete(category) })
                         }
-                        TextButton(onClick = { categoryDialog = CategoryDialog.Rename(category) }) { Text("Rename") }
-                        TextButton(onClick = { categoryDialog = CategoryDialog.Delete(category) }) { Text("Delete") }
                     }
                 }
             }
+            val add: (@Composable () -> Unit)? = if (categoriesExpanded) {
+                { VaultRow("Add category", icon = VaultIcons.Plus, iconShape = 1, onClick = { categoryDialog = CategoryDialog.Add }) }
+            } else null
+            val generator: @Composable () -> Unit = {
+                VaultRow(
+                    "Password generator",
+                    summary = "${passwordOptions.length} characters · ${passwordOptions.selectedTypes()} character types",
+                    icon = VaultIcons.Spark, iconShape = 2,
+                    onClick = { generatorDialogOpen = true }
+                ) { Icon(VaultIcons.ChevronRight, null, tint = VaultMuted) }
+            }
+            SettingsGroup("Organize", *(listOf(header) + rows + add + generator).toTypedArray())
         }
         item {
-            CollapsibleSettingsSection(
-                title = "⚙  Password generation",
-                expanded = passwordGenerationExpanded,
-                onToggle = { passwordGenerationExpanded = !passwordGenerationExpanded }
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                        Text("Generation Settings", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
-                        Text("Password length and character options", color = VaultMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
-                    }
-                    TextButton(onClick = { generatorDialogOpen = true }) { Text("Configure") }
-                }
-                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outline)
-                SettingRow("Default options", "${passwordOptions.length} characters · ${passwordOptions.selectedTypes()} types")
-            }
+            SettingsGroup(
+                "Backup and import",
+                { VaultRow("Create backup", summary = "A file encrypted with a passphrase you choose", icon = VaultIcons.Upload, iconShape = 3, onClick = { backupPassphrase = ""; backupPassphraseError = null; exportDialogOpen = true }) },
+                { VaultRow("Restore backup", summary = "Open a NullVault backup file", icon = VaultIcons.Download, iconShape = 0, onClick = onPickRestoreBackup) },
+                { VaultRow("Import CSV", summary = "From Chrome, Firefox, Bitwarden, KeePass, 1Password or LastPass", icon = VaultIcons.Import, iconShape = 1, onClick = onImportCsv) }
+            )
         }
         item {
-            CollapsibleSettingsSection("▣  Vault management", vaultManagementExpanded, { vaultManagementExpanded = !vaultManagementExpanded }) {
-                SettingRow("Storage", "Encrypted on this device with Android Keystore")
-                Text("Android backup is disabled. Use a passphrase-encrypted backup file to move your vault between devices.", color = VaultMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    OutlinedButton(onClick = { backupPassphrase = ""; backupPassphraseError = null; exportDialogOpen = true }) { Text("Create backup") }
-                    OutlinedButton(onClick = onPickRestoreBackup) { Text("Restore backup") }
-                }
-                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
-                SettingRow("Import from another app", "CSV exports from Chrome, Firefox, Bitwarden, KeePass, 1Password or LastPass")
-                OutlinedButton(onClick = onImportCsv, modifier = Modifier.padding(top = 8.dp)) { Text("Import CSV") }
-                HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
-                Button(onClick = { resetConfirmation = true }) { Text("Reset vault") }
-                Text("NullVault Android · v${BuildConfig.VERSION_NAME} · Local account manager", color = VaultMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
-            }
+            SettingsGroup(
+                "Vault",
+                { VaultRow("Reset vault", summary = "Permanently removes every saved item from this device", icon = VaultIcons.Trash, iconShape = 2, danger = true, onClick = { resetConfirmation = true }) }
+            )
+        }
+        item {
+            FootNote("NullVault ${BuildConfig.VERSION_NAME}. Stored only on this device. Android backup is off, so use a backup file to move your vault.", Modifier.padding(top = 8.dp))
         }
     }
+
+    if (autoLockOpen) ChoiceDialog(
+        "Auto-lock", listOf(0, 1, 5, 10, 30, 60).map { it to it.label() }, autoLockMinutes,
+        onSelect = { onAutoLockChange(it); autoLockOpen = false }, onDismiss = { autoLockOpen = false }
+    )
+    if (timeoutOpen) ChoiceDialog(
+        "Clear copied passwords after", listOf(30, 60, 120, 300, 600).map { it to it.secondsLabel() }, clipboardTimeoutSeconds,
+        onSelect = { onClipboardTimeoutChange(it); timeoutOpen = false }, onDismiss = { timeoutOpen = false }
+    )
 
     categoryDialog?.let { dialog ->
         var value by remember(dialog) { mutableStateOf((dialog as? CategoryDialog.Rename)?.name.orEmpty()) }
@@ -306,23 +276,13 @@ fun SettingsScreen(
                 if (deleting != null) {
                     Column {
                         Text("$assignedCount ${if (assignedCount == 1) "account uses" else "accounts use"} ${deleting.name}. No accounts will be deleted.")
-                        Text("Reassign them to", color = VaultMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedButton(onClick = { destinationExpanded = true }) { Text(selectedDestinationLabel) }
-                            DropdownMenu(expanded = destinationExpanded, onDismissRequest = { destinationExpanded = false }) {
-                                destinations.forEach { (label, destination) ->
-                                    DropdownMenuItem(text = { Text(label) }, onClick = {
-                                        deleteDestination = destination
-                                        destinationExpanded = false
-                                    })
-                                }
-                            }
-                        }
+                        Text("Move them to", color = VaultMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+                        PickerField("Category", selectedDestinationLabel) { destinationExpanded = true }
                         Text("Choosing Uncategorised leaves the category field empty.", color = VaultMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
                     }
                 } else {
                     Column {
-                        OutlinedTextField(value = value, onValueChange = { value = it; validationError = null }, label = { Text("Category name") }, singleLine = true)
+                        VaultTextField("Category name", value, { value = it; validationError = null })
                         validationError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                     }
                 }
@@ -349,6 +309,10 @@ fun SettingsScreen(
                 }) { Text(if (deleting == null) "Save" else "Delete and reassign") }
             },
             dismissButton = { TextButton(onClick = { categoryDialog = null }) { Text("Cancel") } }
+        )
+        if (destinationExpanded) ChoiceDialog(
+            "Move items to", destinations.map { (label, value) -> value to label }, deleteDestination,
+            onSelect = { deleteDestination = it; destinationExpanded = false }, onDismiss = { destinationExpanded = false }
         )
     }
 
@@ -391,14 +355,7 @@ fun SettingsScreen(
         text = {
             Column {
                 Text("Choose a backup passphrase of at least 12 characters. Keep it separate; it cannot be recovered.", color = VaultMuted, fontSize = 13.sp)
-                OutlinedTextField(
-                    value = backupPassphrase,
-                    onValueChange = { backupPassphrase = it; backupPassphraseError = null },
-                    label = { Text("Backup passphrase") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
-                )
+                VaultTextField("Backup passphrase", backupPassphrase, { backupPassphrase = it; backupPassphraseError = null }, Modifier.padding(top = 12.dp), secret = true)
                 backupPassphraseError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -419,14 +376,7 @@ fun SettingsScreen(
         text = {
             Column {
                 Text("Enter the passphrase used when this backup was created. Your current vault will not change until you confirm the restore.", color = VaultMuted, fontSize = 13.sp)
-                OutlinedTextField(
-                    value = backupPassphrase,
-                    onValueChange = { backupPassphrase = it; backupPassphraseError = null },
-                    label = { Text("Backup passphrase") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
-                )
+                VaultTextField("Backup passphrase", backupPassphrase, { backupPassphrase = it; backupPassphraseError = null }, Modifier.padding(top = 12.dp), secret = true)
                 backupPassphraseError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -441,60 +391,12 @@ fun SettingsScreen(
     ) }
 }
 
+/** A title and its joined rows. */
 @Composable
-private fun CollapsibleSettingsSection(
-    title: String,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    headerAction: (@Composable () -> Unit)? = null,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
-) {
-    Surface(
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(17.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    modifier = Modifier.weight(1f).clickable(onClick = onToggle).padding(start = 16.dp, top = 15.dp, bottom = 15.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        title,
-                        modifier = Modifier.weight(1f),
-                        fontSize = 17.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                headerAction?.invoke()
-                androidx.compose.material3.IconButton(onClick = onToggle) {
-                Icon(
-                    imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                    contentDescription = if (expanded) "Collapse $title" else "Expand $title",
-                    tint = VaultMuted
-                )
-                }
-                androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp))
-            }
-            if (expanded) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                Column(Modifier.padding(16.dp), content = content)
-            }
-        }
-    }
-}
-
-@Composable
-private fun PrivacySwitch(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boolean = true) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 10.dp)) {
-            Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
-            Text(subtitle, color = VaultMuted, fontSize = 12.sp)
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+private fun SettingsGroup(title: String, vararg rows: (@Composable () -> Unit)?) {
+    Column {
+        GroupTitle(title)
+        ConnectedRows(rows.toList())
     }
 }
 
@@ -511,15 +413,11 @@ private fun GeneratorDefaultsDialog(initial: PasswordOptions, onDismiss: () -> U
         title = { Text("Generator defaults") },
         text = {
             Column {
-                OutlinedTextField(value = length, onValueChange = { length = it.filter(Char::isDigit).take(3) }, label = { Text("Length (8–128)") }, singleLine = true)
-                listOf("Uppercase" to upper, "Lowercase" to lower, "Numbers" to numbers, "Symbols" to symbols).forEachIndexed { index, (label, checked) ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.Checkbox(checked, onCheckedChange = { value ->
-                            when (index) { 0 -> upper = value; 1 -> lower = value; 2 -> numbers = value; else -> symbols = value }
-                        })
-                        Text(label)
-                    }
-                }
+                VaultTextField("Length (8–128)", length, { length = it.filter(Char::isDigit).take(3) }, keyboardType = KeyboardType.Number)
+                OptionSwitch("Uppercase", upper) { upper = it }
+                OptionSwitch("Lowercase", lower) { lower = it }
+                OptionSwitch("Numbers", numbers) { numbers = it }
+                OptionSwitch("Symbols", symbols) { symbols = it }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -533,6 +431,7 @@ private fun GeneratorDefaultsDialog(initial: PasswordOptions, onDismiss: () -> U
 }
 
 private fun Int.label(): String = if (this == 0) "Immediately" else "$this min"
+private fun Int.secondsLabel(): String = if (this < 60) "$this seconds" else "${this / 60} min"
 private fun PasswordOptions.selectedTypes(): Int = listOf(uppercase, lowercase, numbers, symbols).count { it }
 
 private sealed interface CategoryDialog {

@@ -17,23 +17,15 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -45,9 +37,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -67,6 +59,9 @@ import com.example.nullvault.AppShortcuts
 import com.example.nullvault.MainActivity
 import com.example.nullvault.data.model.ItemType
 import com.example.nullvault.data.repository.ThemeMode
+import com.example.nullvault.ui.components.BottomTab
+import com.example.nullvault.ui.components.VaultBottomBar
+import com.example.nullvault.ui.components.VaultIcons
 import com.example.nullvault.ui.components.VaultLockOverlay
 import com.example.nullvault.ui.screens.accounts.AllItemsScreen
 import com.example.nullvault.ui.screens.details.AccountDetailsScreen
@@ -76,16 +71,13 @@ import com.example.nullvault.ui.screens.settings.SettingsScreen
 import com.example.nullvault.ui.theme.Shapes as VaultShapes
 import com.example.nullvault.ui.theme.Typography as VaultTypography
 import com.example.nullvault.ui.theme.VaultDark
+import com.example.nullvault.ui.theme.VaultDarkColors
+import com.example.nullvault.ui.theme.VaultLightColors
 import com.example.nullvault.ui.theme.VaultLight
-import com.example.nullvault.ui.theme.VaultLightMuted
-import com.example.nullvault.ui.theme.VaultLightOutline
 import com.example.nullvault.ui.theme.VaultLightSurface
 import com.example.nullvault.ui.theme.VaultLightText
 import com.example.nullvault.ui.theme.VaultMuted
-import com.example.nullvault.ui.theme.VaultOutline
-import com.example.nullvault.ui.theme.VaultRed
 import com.example.nullvault.ui.theme.VaultSurface
-import com.example.nullvault.ui.theme.VaultSurfaceRaised
 import com.example.nullvault.ui.theme.VaultText
 import com.example.nullvault.utils.DeviceAuthentication
 import com.example.nullvault.utils.copyPasswordToClipboard
@@ -106,12 +98,10 @@ internal object Routes {
     const val NEW_ACCOUNT = -1L
 }
 
-private data class Tab(val route: String, val label: String, val icon: ImageVector)
-
 private val tabs = listOf(
-    Tab(Routes.OVERVIEW, "Overview", Icons.Filled.Home),
-    Tab(Routes.ITEMS, "All Items", Icons.AutoMirrored.Filled.List),
-    Tab(Routes.SETTINGS, "Settings", Icons.Filled.Settings)
+    BottomTab(Routes.OVERVIEW, "Overview", VaultIcons.Home),
+    BottomTab(Routes.ITEMS, "All items", VaultIcons.Items),
+    BottomTab(Routes.SETTINGS, "Settings", VaultIcons.Sliders)
 )
 
 @Composable
@@ -190,11 +180,8 @@ fun AppNavigation(
     val background by animateColorAsState(if (darkTheme) VaultDark else VaultLight, tween(260), label = "theme-background")
     val surface by animateColorAsState(if (darkTheme) VaultSurface else VaultLightSurface, tween(260), label = "theme-surface")
     val content by animateColorAsState(if (darkTheme) VaultText else VaultLightText, tween(260), label = "theme-content")
-    val scheme = if (darkTheme) {
-        darkColorScheme(primary = VaultRed, secondary = VaultMuted, background = background, surface = surface, surfaceVariant = VaultSurfaceRaised, outline = VaultOutline, onBackground = content, onSurface = content, onPrimary = VaultDark)
-    } else {
-        lightColorScheme(primary = VaultRed, secondary = VaultLightMuted, background = background, surface = surface, surfaceVariant = Color(0xFFE9E9E6), outline = VaultLightOutline, onBackground = content, onSurface = content, onPrimary = Color.White)
-    }
+    val scheme = (if (darkTheme) VaultDarkColors else VaultLightColors)
+        .copy(background = background, surface = surface, onBackground = content, onSurface = content)
 
     BackHandler(enabled = vm.locked) {}
 
@@ -209,6 +196,8 @@ fun AppNavigation(
                 } else {
                     window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
                 }
+                // Our own background runs under the system buttons; no extra strip behind them.
+                if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !darkTheme
                     isAppearanceLightNavigationBars = !darkTheme
@@ -241,7 +230,6 @@ fun AppNavigation(
                     pendingShortcut = pendingShortcut,
                     onShortcutHandled = onShortcutHandled,
                     background = background,
-                    surface = surface,
                     biometricAvailable = biometricAvailable,
                     biometricsEnrolled = biometricsEnrolled,
                     autofillEnabled = autofillEnabled,
@@ -297,7 +285,6 @@ private fun VaultContent(
     pendingShortcut: String?,
     onShortcutHandled: () -> Unit,
     background: Color,
-    surface: Color,
     biometricAvailable: Boolean,
     biometricsEnrolled: Boolean,
     autofillEnabled: Boolean,
@@ -333,30 +320,15 @@ private fun VaultContent(
         containerColor = background,
         bottomBar = {
             if (tabs.any { it.route == currentRoute }) {
-                NavigationBar(containerColor = surface) {
-                    tabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = currentRoute == tab.route,
-                            onClick = { navController.navigateToTab(tab.route) },
-                            icon = { Icon(tab.icon, contentDescription = null, modifier = Modifier.size(24.dp)) },
-                            label = { Text(tab.label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = VaultRed,
-                                selectedTextColor = VaultRed,
-                                indicatorColor = VaultRed.copy(alpha = .14f),
-                                unselectedIconColor = VaultMuted,
-                                unselectedTextColor = VaultMuted
-                            )
-                        )
-                    }
-                }
+                VaultBottomBar(tabs, currentRoute, background) { navController.navigateToTab(it.route) }
             }
         }
     ) { insets ->
         NavHost(
             navController = navController,
             startDestination = Routes.OVERVIEW,
-            modifier = Modifier.fillMaxSize().padding(insets),
+            // Rows stay a comfortable width on a tablet or in landscape.
+            modifier = Modifier.fillMaxSize().padding(insets).wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 720.dp).fillMaxWidth(),
             enterTransition = { fadeIn(tween(210)) + slideInVertically(tween(210)) { it / 32 } },
             exitTransition = { fadeOut(tween(140)) },
             popEnterTransition = { fadeIn(tween(210)) },
@@ -473,7 +445,7 @@ private fun VaultContent(
                         TextButton(onClick = {
                             confirmDelete = false
                             vm.deleteAccount(account.id)
-                        }) { Text("Delete", color = VaultRed) }
+                        }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
                     },
                     dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
                 )

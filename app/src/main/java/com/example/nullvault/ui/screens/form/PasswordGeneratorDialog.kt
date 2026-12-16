@@ -1,5 +1,23 @@
 package com.example.nullvault.ui.screens.form
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.window.Dialog
+import com.example.nullvault.ui.theme.VaultMuted
+import com.example.nullvault.ui.components.OptionSwitch
+import com.example.nullvault.ui.components.PillButton
+import com.example.nullvault.ui.components.PillStyle
+import com.example.nullvault.ui.components.RowIconButton
+import com.example.nullvault.ui.components.SegmentedTabs
+import com.example.nullvault.ui.components.TonalChip
+import com.example.nullvault.ui.components.VaultIcons
+import com.example.nullvault.ui.components.VaultTextField
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
@@ -7,13 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.nullvault.utils.PassphraseGenerator
 import com.example.nullvault.utils.PassphraseOptions
 import com.example.nullvault.utils.PasswordGenerator
@@ -58,90 +69,81 @@ fun PasswordGeneratorDialog(
     // Remember the mode and passphrase options for the next time the generator opens.
     LaunchedEffect(passphraseMode, passphraseOptions) { onPassphrasePreferencesChanged(passphraseMode, passphraseOptions) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (passphraseMode) "Passphrase generator" else "Password generator") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = !passphraseMode, onClick = { passphraseMode = false; generated = ""; error = null }, label = { Text("Password") })
-                    FilterChip(selected = passphraseMode, onClick = { passphraseMode = true; generated = ""; error = null }, label = { Text("Passphrase") })
+    val generate = {
+        runCatching {
+            if (passphraseMode) PassphraseGenerator.generate(passphraseOptions)
+            else PasswordGenerator.generate(PasswordOptions(length.toIntOrNull() ?: 0, uppercase, lowercase, numbers, symbols))
+        }
+            .onSuccess { generated = it; error = null }
+            .onFailure { generated = ""; error = it.message ?: "Choose valid password options." }
+        Unit
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Generator", Modifier.weight(1f).padding(start = 6.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                    RowIconButton(VaultIcons.Close, "Close", onDismiss)
                 }
-                if (passphraseMode) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Words", Modifier.weight(1f))
-                        TextButton(onClick = { wordCount = (wordCount - 1).coerceAtLeast(PassphraseOptions.MIN_WORDS); generated = "" }) { Text("−") }
-                        Text(wordCount.toString())
-                        TextButton(onClick = { wordCount = (wordCount + 1).coerceAtMost(PassphraseOptions.MAX_WORDS); generated = "" }) { Text("+") }
-                    }
-                    Text("Separator", fontSize = 12.sp)
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        PassphraseOptions.SEPARATORS.forEach { option ->
-                            FilterChip(
-                                selected = separator == option,
-                                onClick = { separator = option; generated = "" },
-                                label = { Text(when (option) { " " -> "space"; "" -> "none"; else -> option }, maxLines = 1, softWrap = false) }
-                            )
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SegmentedTabs(listOf(false to "Password", true to "Passphrase"), passphraseMode, { passphraseMode = it; generated = ""; error = null })
+                    Row(
+                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp)).heightIn(min = 72.dp).padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            error ?: generated.ifEmpty { "Tap Generate" },
+                            Modifier.weight(1f),
+                            style = if (generated.isEmpty()) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+                            color = when {
+                                error != null -> MaterialTheme.colorScheme.error
+                                generated.isEmpty() -> VaultMuted
+                                else -> MaterialTheme.colorScheme.onSurface
+                            }
+                        )
+                        if (generated.isNotEmpty()) {
+                            RowIconButton(VaultIcons.Refresh, "Generate again", generate)
+                            RowIconButton(VaultIcons.Copy, "Copy", { onCopy(generated) })
                         }
                     }
-                    GeneratorOption("Capitalize words", capitalize) { capitalize = it; generated = "" }
-                    GeneratorOption("Add a number", includeNumber) { includeNumber = it; generated = "" }
-                    Text(
-                        "≈ ${PassphraseGenerator.entropyBits(passphraseOptions).toInt()} bits · ${PassphraseGenerator.wordListSize} word list",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                } else {
-                OutlinedTextField(
-                    value = length,
-                    onValueChange = { length = it.filter(Char::isDigit).take(3); generated = "" },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Length (8–128)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-                GeneratorOption("Uppercase", uppercase) { uppercase = it; generated = "" }
-                GeneratorOption("Lowercase", lowercase) { lowercase = it; generated = "" }
-                GeneratorOption("Numbers", numbers) { numbers = it; generated = "" }
-                GeneratorOption("Symbols", symbols) { symbols = it; generated = "" }
-                }
-                if (generated.isNotEmpty()) {
-                    Text(generated, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurface)
-                }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            }
-        },
-        confirmButton = {
-            if (generated.isEmpty()) {
-                TextButton(onClick = {
-                    runCatching {
-                        if (passphraseMode) PassphraseGenerator.generate(passphraseOptions)
-                        else PasswordGenerator.generate(PasswordOptions(length.toIntOrNull() ?: 0, uppercase, lowercase, numbers, symbols))
+                    if (passphraseMode) {
+                        Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Words", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                            TextButton(onClick = { wordCount = (wordCount - 1).coerceAtLeast(PassphraseOptions.MIN_WORDS); generated = "" }, Modifier.semantics { contentDescription = "Fewer words" }) { Text("−") }
+                            Text(wordCount.toString(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                            TextButton(onClick = { wordCount = (wordCount + 1).coerceAtMost(PassphraseOptions.MAX_WORDS); generated = "" }, Modifier.semantics { contentDescription = "More words" }) { Text("+") }
+                        }
+                        Text("Separator", Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelMedium, color = VaultMuted)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            PassphraseOptions.SEPARATORS.forEach { option ->
+                                TonalChip(
+                                    when (option) { " " -> "space"; "" -> "none"; else -> option },
+                                    separator == option,
+                                    { separator = option; generated = "" },
+                                    container = MaterialTheme.colorScheme.surfaceVariant
+                                )
+                            }
+                        }
+                        OptionSwitch("Capitalize words", capitalize) { capitalize = it; generated = "" }
+                        OptionSwitch("Add a number", includeNumber) { includeNumber = it; generated = "" }
+                        Text(
+                            "About ${PassphraseGenerator.entropyBits(passphraseOptions).toInt()} bits, from a list of ${PassphraseGenerator.wordListSize} words",
+                            Modifier.padding(start = 4.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = VaultMuted
+                        )
+                    } else {
+                        VaultTextField("Length (8–128)", length, { length = it.filter(Char::isDigit).take(3); generated = "" }, keyboardType = KeyboardType.Number)
+                        OptionSwitch("Uppercase", uppercase) { uppercase = it; generated = "" }
+                        OptionSwitch("Lowercase", lowercase) { lowercase = it; generated = "" }
+                        OptionSwitch("Numbers", numbers) { numbers = it; generated = "" }
+                        OptionSwitch("Symbols", symbols) { symbols = it; generated = "" }
                     }
-                        .onSuccess { generated = it; error = null }
-                        .onFailure { error = it.message ?: "Choose valid password options." }
-                }) { Text("Generate") }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { onCopy(generated) }) { Text("Copy") }
-                    TextButton(onClick = {
-                        generated = runCatching {
-                            if (passphraseMode) PassphraseGenerator.generate(passphraseOptions)
-                            else PasswordGenerator.generate(PasswordOptions(length.toIntOrNull() ?: 0, uppercase, lowercase, numbers, symbols))
-                        }.getOrDefault(generated)
-                    }) { Text("Again") }
-                    Button(onClick = { onUse(generated) }) { Text("Use") }
                 }
+                if (generated.isEmpty()) PillButton("Generate", generate, Modifier.fillMaxWidth(), VaultIcons.Spark, PillStyle.Primary)
+                else PillButton(if (passphraseMode) "Use passphrase" else "Use password", { onUse(generated) }, Modifier.fillMaxWidth(), style = PillStyle.Primary)
             }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
-}
-
-@Composable
-private fun GeneratorOption(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
-        Text(label)
+        }
     }
 }

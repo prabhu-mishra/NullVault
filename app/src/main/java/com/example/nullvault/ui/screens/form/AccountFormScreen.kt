@@ -1,28 +1,28 @@
 package com.example.nullvault.ui.screens.form
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import com.example.nullvault.ui.components.ChoiceDialog
+import com.example.nullvault.ui.components.FormSection
+import com.example.nullvault.ui.components.OptionSwitch
+import com.example.nullvault.ui.components.PickerField
+import com.example.nullvault.ui.components.PillButton
+import com.example.nullvault.ui.components.PillStyle
+import com.example.nullvault.ui.components.ScreenHeader
+import com.example.nullvault.ui.components.SegmentedTabs
+import com.example.nullvault.ui.components.ShapeIconButton
+import com.example.nullvault.ui.components.TonalChip
+import com.example.nullvault.ui.components.VaultIcons
 import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,9 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,14 +50,13 @@ import com.example.nullvault.utils.PasswordHealthAnalyzer
 import com.example.nullvault.utils.Totp
 import com.example.nullvault.ui.components.PasswordField
 import com.example.nullvault.ui.components.ServiceIcon
-import com.example.nullvault.ui.components.SettingsSection
 import com.example.nullvault.ui.components.VaultTextField
 import com.example.nullvault.ui.theme.VaultMuted
-import com.example.nullvault.ui.theme.VaultRed
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AccountFormScreen(
     account: Account?,
@@ -106,7 +103,7 @@ fun AccountFormScreen(
     var wifiSecurityMenuExpanded by remember { mutableStateOf(false) }
     val isLogin = itemType == ItemType.Login
     val nameLabel = when (itemType) {
-        ItemType.Login -> "Service Name"
+        ItemType.Login -> "Service name"
         ItemType.Note -> "Title"
         ItemType.Card -> "Card name"
         ItemType.Wifi -> "Network name (SSID)"
@@ -119,35 +116,27 @@ fun AccountFormScreen(
     }
 
     Column(modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", Modifier.clickable(onClick = onCancel).padding(end = 14.dp), color = MaterialTheme.colorScheme.onBackground, fontSize = 30.sp)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    when {
-                        isLogin -> if (account == null) "New account" else "Edit account"
-                        else -> "${if (account == null) "New" else "Edit"} ${itemType.label.lowercase()}"
-                    },
-                    fontSize = 21.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-                Text("Personal vault · ${itemType.label}", fontSize = 12.sp, color = VaultMuted)
-            }
-            Text(if (favorite) "★" else "☆", Modifier.clickable { favorite = !favorite }, color = VaultRed, fontSize = 24.sp)
+        ScreenHeader(
+            when {
+                isLogin -> if (account == null) "New account" else "Edit account"
+                else -> "${if (account == null) "New" else "Edit"} ${itemType.label}"
+            },
+            Modifier.padding(horizontal = 16.dp),
+            onBack = onCancel
+        ) {
+            ShapeIconButton(
+                if (favorite) VaultIcons.StarFilled else VaultIcons.Star,
+                if (favorite) "Remove from favorites" else "Add to favorites",
+                { favorite = !favorite },
+                tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            )
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (account == null) item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ItemType.entries.forEach { type ->
-                        FilterChip(
-                            selected = itemType == type,
-                            onClick = { itemType = type },
-                            label = { Text(type.label, fontSize = 11.sp, maxLines = 1, softWrap = false) },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VaultRed, selectedLabelColor = Color.White)
-                        )
-                    }
-                }
+                SegmentedTabs(ItemType.entries.map { it to it.label }, itemType, { itemType = it })
             }
             item {
-                SettingsSection(if (isLogin) "ACCOUNT DETAILS" else itemType.label.uppercase()) {
+                FormSection(if (isLogin) "Account details" else itemType.label) {
                     VaultTextField(
                         nameLabel,
                         service,
@@ -170,7 +159,7 @@ fun AccountFormScreen(
                         }
                     }
                     VaultTextField(
-                        "Account Nickname",
+                        "Nickname",
                         nickname,
                         { nickname = it },
                         hint = "Optional name to distinguish accounts"
@@ -183,43 +172,25 @@ fun AccountFormScreen(
                         VaultTextField("Cardholder name", cardholderName, { cardholderName = it })
                         VaultTextField("Card number", cardNumber, { cardNumber = it.filter { c -> c.isDigit() || c == ' ' }.take(23) }, keyboardType = KeyboardType.Number, secret = true)
                         if (cardNumber.isNotBlank() && !CardNumbers.isValid(cardNumber)) {
-                            Text("This card number doesn't pass the checksum. Check for typos.", color = VaultRed, fontSize = 12.sp)
+                            Text("This card number doesn't pass the checksum. Check for typos.", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             VaultTextField("Expiry (MM/YY)", cardExpiryDigits, { cardExpiryDigits = it.filter(Char::isDigit).take(4) }, Modifier.weight(1f), keyboardType = KeyboardType.Number, hint = "MM/YY", visualTransformation = ExpiryTransformation)
                             VaultTextField("CVV", cardSecurityCode, { cardSecurityCode = it.filter(Char::isDigit).take(4) }, Modifier.weight(1f), keyboardType = KeyboardType.Number, secret = true)
                         }
                         if (cardExpiryDigits.length == 4 && !CardNumbers.isValidExpiry(cardExpiry)) {
-                            Text("Use the MM/YY format, e.g. 08/29.", color = VaultRed, fontSize = 12.sp)
+                            Text("Use the MM/YY format, e.g. 08/29.", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                         }
                         VaultTextField("PIN", cardPin, { cardPin = it.filter(Char::isDigit).take(12) }, keyboardType = KeyboardType.Number, secret = true)
                     }
                     if (itemType == ItemType.Wifi) {
-                        Text("SECURITY", fontSize = 11.sp, color = VaultMuted)
-                        androidx.compose.foundation.layout.Box {
-                            OutlinedButton(onClick = { wifiSecurityMenuExpanded = true }) { Text(wifiSecurity) }
-                            DropdownMenu(expanded = wifiSecurityMenuExpanded, onDismissRequest = { wifiSecurityMenuExpanded = false }) {
-                                WifiSecurity.options.forEach { option ->
-                                    DropdownMenuItem(text = { Text(option) }, onClick = { wifiSecurity = option; wifiSecurityMenuExpanded = false })
-                                }
-                            }
-                        }
+                        PickerField("Security", wifiSecurity) { wifiSecurityMenuExpanded = true }
                     }
-                    Text("CATEGORY", fontSize = 11.sp, color = VaultMuted)
-                    androidx.compose.foundation.layout.Box {
-                        OutlinedButton(onClick = { categoryMenuExpanded = true }) {
-                            Text(category.ifBlank { "Other" })
-                        }
-                        DropdownMenu(expanded = categoryMenuExpanded, onDismissRequest = { categoryMenuExpanded = false }) {
-                            categories.forEach { option ->
-                                DropdownMenuItem(text = { Text(option) }, onClick = { category = option; categoryMenuExpanded = false })
-                            }
-                        }
-                    }
+                    PickerField("Category", category.ifBlank { "Other" }) { categoryMenuExpanded = true }
                 }
             }
             if (isLogin || itemType == ItemType.Wifi) item {
-                SettingsSection(if (isLogin) "PASSWORD" else "WI-FI PASSWORD") {
+                FormSection("Password") {
                     PasswordField(
                         value = password,
                         onValueChange = { password = it; passwordGenerationError = false },
@@ -245,7 +216,7 @@ fun AccountFormScreen(
                 }
             }
             if (isLogin) item {
-                SettingsSection("TWO-FACTOR CODE · OPTIONAL") {
+                FormSection("Two-factor code (optional)") {
                     VaultTextField(
                         "Authenticator setup key",
                         totpSecret,
@@ -256,64 +227,46 @@ fun AccountFormScreen(
                     Text(
                         if (totpInvalid) "This is not a valid setup key or otpauth://totp link."
                         else "Paste the key shown when you enable 2FA (\"can't scan the QR code?\").",
-                        color = if (totpInvalid) VaultRed else VaultMuted,
+                        color = if (totpInvalid) MaterialTheme.colorScheme.error else VaultMuted,
                         fontSize = 12.sp
                     )
                 }
             }
-            item { SettingsSection("NOTES") { VaultTextField(if (itemType == ItemType.Note) "Note" else "Secure notes", notes, { notes = it }, multiline = true) } }
+            item { FormSection("Notes") { VaultTextField(if (itemType == ItemType.Note) "Note" else "Secure notes", notes, { notes = it }, multiline = true) } }
             if (isLogin) item {
-                SettingsSection("AI SERVICE TRACKER · OPTIONAL") {
+                FormSection("AI service tracker (optional)") {
                     Text("Provider tags · separate from category", fontSize = 12.sp, color = VaultMuted)
-                    AiServiceTags.providers.chunked(2).forEach { rowTags ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            rowTags.forEach { provider ->
-                                FilterChip(
-                                    selected = provider in aiServiceTags,
-                                    onClick = {
-                                        aiServiceTags = if (provider in aiServiceTags) {
-                                            aiServiceTags.filterNot { it == provider }
-                                        } else {
-                                            AiServiceTags.normalize(aiServiceTags + provider)
-                                        }
-                                    },
-                                    label = { Text(provider, fontSize = 11.sp) },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = VaultRed,
-                                        selectedLabelColor = Color.White
-                                    )
-                                )
-                            }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AiServiceTags.providers.forEach { provider ->
+                            TonalChip(
+                                provider,
+                                provider in aiServiceTags,
+                                {
+                                    aiServiceTags = if (provider in aiServiceTags) aiServiceTags.filterNot { it == provider }
+                                    else AiServiceTags.normalize(aiServiceTags + provider)
+                                },
+                                container = MaterialTheme.colorScheme.surfaceVariant
+                            )
                         }
                     }
                     if (aiServiceTags.isEmpty()) {
                         Text("Choose an AI provider to enable its optional monthly tracker.", color = VaultMuted, fontSize = 12.sp)
                     } else {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Track usage", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
-                                Text("Store a monthly reset date and limit status", color = VaultMuted, fontSize = 11.sp)
-                            }
-                            Switch(
-                                checked = aiTrackingEnabled,
-                                onCheckedChange = { enabled ->
-                                    aiTrackingEnabled = enabled
-                                    if (enabled) {
-                                        val day = aiResetDay ?: Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
-                                        aiResetDay = day
-                                        if (aiNextResetAtMillis == null || aiNextResetAtMillis!! <= System.currentTimeMillis()) {
-                                            aiNextResetAtMillis = AiUsageTracker.nextResetAtMillis(day)
-                                        }
-                                    }
+                        OptionSwitch("Track monthly usage", aiTrackingEnabled) { enabled ->
+                            aiTrackingEnabled = enabled
+                            if (enabled) {
+                                val day = aiResetDay ?: Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
+                                aiResetDay = day
+                                if (aiNextResetAtMillis == null || aiNextResetAtMillis!! <= System.currentTimeMillis()) {
+                                    aiNextResetAtMillis = AiUsageTracker.nextResetAtMillis(day)
                                 }
-                            )
+                            }
                         }
                         if (aiTrackingEnabled) {
                             val currentCalendar = Calendar.getInstance()
                             val chosenDay = aiResetDay ?: currentCalendar.get(Calendar.DAY_OF_MONTH)
-                            OutlinedButton(
+                            PillButton(
+                                "Monthly reset on day $chosenDay",
                                 onClick = {
                                     val maxDayThisMonth = currentCalendar.getActualMaximum(Calendar.DAY_OF_MONTH)
                                     val initialDay = chosenDay.coerceAtMost(maxDayThisMonth)
@@ -329,34 +282,34 @@ fun AccountFormScreen(
                                     ).show()
                                 },
                                 modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Monthly reset · day $chosenDay")
-                            }
+                            )
                             val displayNextReset = aiNextResetAtMillis ?: AiUsageTracker.nextResetAtMillis(chosenDay)
                             Text(
                                 "Next reset: ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(displayNextReset))}",
                                 color = VaultMuted,
                                 fontSize = 12.sp
                             )
-                            if (aiLimitReached) Text("Status: Limit Reached", color = VaultRed, fontSize = 12.sp)
+                            if (aiLimitReached) Text("Status: Limit Reached", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                         }
                     }
                 }
             }
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(favorite, { favorite = it }, colors = CheckboxDefaults.colors(checkedColor = VaultRed))
-                    Text("Add to favorites", color = MaterialTheme.colorScheme.onBackground)
-                    if (showValidation) Text("  ${nameLabel.substringBefore(" (")} required", color = VaultRed, fontSize = 12.sp)
-                }
-            }
         }
-        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = onCancel, Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp)) { Text("Cancel") }
-            Button(
+        // Next to the button that was refused, so it is seen even when the field is scrolled away.
+        val problem = when {
+            !showValidation -> null
+            service.isBlank() -> "${nameLabel.substringBefore(" (")} is required."
+            isLogin && totpInvalid -> "The two-factor setup key is not valid. Fix or clear it."
+            else -> null
+        }
+        if (problem != null) Text(problem, Modifier.padding(horizontal = 24.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillButton("Cancel", onCancel, Modifier.weight(1f))
+            PillButton(
+                "Save",
                 onClick = {
-                    showValidation = service.isBlank()
-                    if (!showValidation && !(isLogin && totpInvalid)) {
+                    showValidation = service.isBlank() || (isLogin && totpInvalid)
+                    if (!showValidation) {
                         val now = System.currentTimeMillis()
                         val canonicalAiTags = AiServiceTags.normalize(aiServiceTags)
                         val trackerEnabled = canonicalAiTags.isNotEmpty() && aiTrackingEnabled
@@ -399,12 +352,19 @@ fun AccountFormScreen(
                         )))
                     }
                 },
-                modifier = Modifier.weight(1f).height(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = VaultRed)
-            ) { Text("Save account") }
+                modifier = Modifier.weight(1f),
+                style = PillStyle.Primary
+            )
         }
     }
+    if (wifiSecurityMenuExpanded) ChoiceDialog(
+        "Security", WifiSecurity.options.map { it to it }, wifiSecurity,
+        onSelect = { wifiSecurity = it; wifiSecurityMenuExpanded = false }, onDismiss = { wifiSecurityMenuExpanded = false }
+    )
+    if (categoryMenuExpanded) ChoiceDialog(
+        "Category", categories.map { it to it }, category.ifBlank { "Other" },
+        onSelect = { category = it; categoryMenuExpanded = false }, onDismiss = { categoryMenuExpanded = false }
+    )
     if (generatorOpen) PasswordGeneratorDialog(
         defaults = generatorDefaults,
         passphraseDefaults = passphraseDefaults,
