@@ -170,7 +170,45 @@ footer p{margin-right:auto}
 footer a{padding:10px 0;text-underline-offset:4px}
 footer a:hover{color:var(--text)}
 
+/* A version pill that cycles through what's new, like a release ticker. */
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+.news{display:inline-flex;align-items:center;gap:10px;margin-bottom:26px;padding:5px 16px 5px 5px;border-radius:99px;text-decoration:none;font-size:.9063rem;color:var(--muted);max-width:100%}
+.news .tag{padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent-text);font-size:.8125rem;font-weight:600;letter-spacing:.02em}
+.news .roll{display:grid;height:1.6em;overflow:hidden}
+.news .roll span{grid-area:1/1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .5s cubic-bezier(.2,0,0,1),opacity .5s;transform:translateY(110%);opacity:0}
+.news .roll span.on{transform:none;opacity:1}
+.news .roll span.off{transform:translateY(-110%)}
+.news:hover{color:var(--text)}
+.facts{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.8438rem;letter-spacing:.02em}
+.facts span:not(:last-child)::after{content:"·";margin-left:14px;opacity:.6}
+.soon{display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 20px;border-radius:99px;color:var(--muted);font-size:.9375rem;font-weight:600;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 16%,transparent)}
+.soon i{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+/* Section labels, numbered as the page goes. */
+.eyebrow{display:block;margin-bottom:14px;color:var(--accent-text);font-size:.8125rem;letter-spacing:.14em;text-transform:uppercase}
+.new{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:6px;background:var(--accent);color:var(--on-accent);font-size:.6875rem;font-weight:700;letter-spacing:.06em;vertical-align:3px}
+
+.numbers{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin-top:40px}
+.numbers div{padding:22px 20px;border-radius:6px}
+.numbers div:first-child{border-radius:22px 6px 6px 22px}.numbers div:last-child{border-radius:6px 22px 22px 6px}
+.numbers b{display:block;font-size:clamp(1.8rem,3.2vw,2.4rem);letter-spacing:-.04em;line-height:1.1}
+.numbers small{display:block;margin-top:6px;color:var(--muted);font-size:.875rem;line-height:1.35}
+
+.carousel{display:flex;gap:8px;justify-content:center;margin-top:6px}
+.carousel button{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--raised);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.carousel button:hover{background:color-mix(in srgb,var(--text) 14%,transparent)}
+.carousel button:active{transform:scale(.92)}
+
+.safe{margin-top:14px;padding:20px 22px}
+.safe p{color:var(--muted);font-size:.9375rem;margin-top:6px}
+.safe code{display:block;margin-top:10px;font-size:.75rem;line-height:1.5;word-break:break-all;color:var(--text);opacity:.85}
+
 @media(max-width:860px){
+  .numbers{grid-template-columns:repeat(2,1fr)}
+  .numbers div,.numbers div:first-child,.numbers div:last-child{border-radius:6px}
+  .numbers div:first-child{border-top-left-radius:22px}.numbers div:nth-child(2){border-top-right-radius:22px}
+  .numbers div:last-child{grid-column:1/-1;border-radius:6px 6px 22px 22px}
   .hero,.split{grid-template-columns:minmax(0,1fr)}
   .hero .phone{grid-column:1;grid-row:auto;margin-top:20px}
   .tryit{max-width:none;margin-top:8px}
@@ -180,7 +218,7 @@ footer a:hover{color:var(--text)}
 }
 @media(max-width:480px){.perm .glass{flex-wrap:wrap}.perm .glass>div{flex:1 1 0}.perm .state{flex-basis:100%;padding-left:60px;margin-top:-12px}}
 @media(max-width:420px){.actions .btn{width:100%}.mode button{padding:0 11px}}
-@media(prefers-reduced-motion:reduce){*,:root{transition:none!important;scroll-behavior:auto!important}.dot{animation:none!important}}
+@media(prefers-reduced-motion:reduce){*,:root{transition:none!important;scroll-behavior:auto!important}.dot,.soon i{animation:none!important}}
 .dot{offset-path:path("M86 26L86 55L86 82L66 63L46 44L25 26L25 55L25 82L25 55L25 26L46 44L66 63L86 82L86 55L86 26");offset-rotate:0deg;animation:travel 5.6s linear infinite}
 @keyframes travel{to{offset-distance:100%}}
 </style>
@@ -224,13 +262,14 @@ footer a:hover{color:var(--text)}
 <main id="top">
 <div class="wrap hero">
   <div class="copy">
+    <a class="news glass" href="https://github.com/prabhu-mishra/NullVault/releases/tag/v1.4.0"><span class="tag mono">v1.4.0</span><span class="roll" aria-live="off"><span class="on">New: predictive back</span><span>New: smoother screen changes</span><span>New: signed with a release key</span><span>New: updates through Obtainium</span></span></a>
     <h1>A password manager that can't go online.</h1>
     <p class="lead">NullVault keeps your logins, cards and notes encrypted on your Android device. It has no internet permission, so the app itself can't send them anywhere.</p>
     <div class="actions">
       <a class="btn main" href="https://github.com/prabhu-mishra/NullVault/releases/latest"><svg class="i" aria-hidden="true"><use href="#Download"/></svg>Download for Android</a>
-      <a class="btn tonal" href="https://github.com/prabhu-mishra/NullVault"><svg class="i" aria-hidden="true"><use href="#Code"/></svg>View source</a>
+      <a class="btn tonal" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/prabhu-mishra/NullVault"><svg class="i" aria-hidden="true"><use href="#History"/></svg>Get it on Obtainium</a>
     </div>
-    <p class="facts">Free and open source. Android 7.0 or later.</p>
+    <p class="facts mono"><span>Version 1.4</span><span>Android 7 and newer</span><span>Free and open source</span></p>
   </div>
 
   <div class="phone" role="img" aria-label="NullVault's Overview screen, showing password health and recent items">
@@ -262,6 +301,7 @@ footer a:hover{color:var(--text)}
 
 <section id="private"><div class="wrap split">
   <div>
+    <span class="eyebrow mono">01 / Privacy</span>
     <h2>Check it yourself</h2>
     <p class="lead">Every Android app has to declare the permissions it wants. Without the internet permission, Android won't let an app open a connection. Here is what NullVault asks for, and what it doesn't.</p>
     <p class="hint">After installing, open NullVault's App info, then Permissions, and choose All permissions from the menu. Or read <a href="https://github.com/prabhu-mishra/NullVault/blob/main/app/src/main/AndroidManifest.xml">the manifest</a>.</p>
@@ -275,7 +315,7 @@ footer a:hover{color:var(--text)}
 </div></section>
 
 <section aria-labelledby="inside" style="padding-bottom:24px">
-  <div class="wrap"><h2 id="inside">Inside the app</h2></div>
+  <div class="wrap"><span class="eyebrow mono">02 / Tour</span><h2 id="inside">Inside the app</h2></div>
   <div class="shots" tabindex="0" role="region" aria-label="Screenshots">
     <figure><img src="img/items.webp" width="640" height="1328" alt="All items, with search and filters by type and category"><figcaption><strong>Everything in one list</strong>Search it, or filter by type and category.</figcaption></figure>
     <figure><img src="img/details.webp" width="640" height="1328" alt="A login with a live two-factor code" loading="lazy"><figcaption><strong>Two-factor codes</strong>The code sits next to the password it goes with.</figcaption></figure>
@@ -284,17 +324,28 @@ footer a:hover{color:var(--text)}
     <figure><img src="img/light.webp" width="640" height="1328" alt="All items in the light theme" loading="lazy"><figcaption><strong>Light theme</strong>Or let it follow your device.</figcaption></figure>
     <figure><img src="img/guide.webp" width="640" height="1328" alt="The built-in guide" loading="lazy"><figcaption><strong>Built-in guide</strong>Every feature explained, offline.</figcaption></figure>
   </div>
+  <div class="carousel" hidden><button type="button" data-step="-1" aria-label="Previous screenshot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 L8.5 12 L14.5 18"/></svg></button><button type="button" data-step="1" aria-label="Next screenshot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6 L15.5 12 L9.5 18"/></svg></button></div>
 </section>
 
 <section id="features"><div class="wrap">
+  <span class="eyebrow mono">03 / Features</span>
   <h2>What it does</h2>
   <div class="features">
+    <div class="glass"><span class="wave w7"><svg class="i" aria-hidden="true"><use href="#Spark"/></svg></span><div><h3>Moves the way Android does<span class="new mono">NEW</span></h3><p>Screens slide and fade into place. On Android 14 and later, swipe back to see where you're going before you let go.</p></div></div>
     <div class="glass"><span class="wave w9"><svg class="i" aria-hidden="true"><use href="#Fill"/></svg></span><div><h3>Fills logins for you</h3><p>In apps and browsers on Android 8 or later, after you confirm it's you. A login is offered only where it belongs.</p></div></div>
     <div class="glass"><span class="wave w6"><svg class="i" aria-hidden="true"><use href="#Timer"/></svg></span><div><h3>Shows two-factor codes</h3><p>Save a setup key with a login, and its six-digit code appears with a countdown.</p></div></div>
     <div class="glass"><span class="wave w4"><svg class="i" aria-hidden="true"><use href="#Spark"/></svg></span><div><h3>Makes strong passwords</h3><p>Or passphrases made of words. Overview points out weak, reused and old ones.</p></div></div>
     <div class="glass"><span class="wave w8"><svg class="i" aria-hidden="true"><use href="#Import"/></svg></span><div><h3>Moves in with you</h3><p>Import a CSV file from Chrome, Firefox, Bitwarden, KeePass, 1Password or LastPass.</p></div></div>
     <div class="glass"><span class="wave w6"><svg class="i" aria-hidden="true"><use href="#History"/></svg></span><div><h3>Backs up to a file you keep</h3><p>It is encrypted with your own passphrase, and the app reminds you when it is out of date.</p></div></div>
+    <div class="glass"><span class="wave w4"><svg class="i" aria-hidden="true"><use href="#Shield"/></svg></span><div><h3>Keeps secrets out of sight</h3><p>It can hide its preview in recent apps, and clears copied passwords from the clipboard after a while.</p></div></div>
     <div class="glass"><span class="wave w9"><svg class="i" aria-hidden="true"><use href="#Lock"/></svg></span><div><h3>Locks itself</h3><p>Turn on unlock, and the vault closes a while after you leave the app. A Quick Settings tile locks it right away.</p></div></div>
+  </div>
+  <div class="numbers" role="list">
+    <div class="glass" role="listitem"><b>0</b><small>Network permissions</small></div>
+    <div class="glass" role="listitem"><b>0</b><small>Ads or trackers</small></div>
+    <div class="glass" role="listitem"><b>3 MB</b><small>Download size</small></div>
+    <div class="glass" role="listitem"><b>7 to 17</b><small>Android versions</small></div>
+    <div class="glass" role="listitem"><b>6 × 10</b><small>Glass styles × accents</small></div>
   </div>
 </div></section>
 
@@ -303,18 +354,24 @@ footer a:hover{color:var(--text)}
   <ul>
     <li><h3>No independent review</h3><p>NullVault is a personal project. Nobody outside it has audited its security.</p></li>
     <li><h3>No account recovery</h3><p>Uninstalling the app deletes the vault. A backup and its passphrase are the only way back.</p></li>
-    <li><h3>A test build</h3><p>The APK is debug-signed and comes from GitHub, so Android will ask before installing it.</p></li>
+    <li><h3>Moving from 1.3 or older</h3><p>Version 1.4 has a new app ID, so it installs next to the old app. Back up in the old one, then restore in the new one.</p></li>
   </ul>
 </div></div></section>
 
 <section id="download" style="padding-top:24px"><div class="wrap split">
   <div>
+    <span class="eyebrow mono">04 / Install</span>
     <h2>Get NullVault</h2>
-    <p class="lead">The download is a single APK file, about 15 MB.</p>
-    <div class="actions"><a class="btn main" href="https://github.com/prabhu-mishra/NullVault/releases/latest"><svg class="i" aria-hidden="true"><use href="#Download"/></svg>Download from GitHub</a></div>
+    <p class="lead">NullVault isn't on the Play Store. Get it from GitHub, or add it to Obtainium to get each update automatically. The download is one APK file, about 3 MB.</p>
+    <div class="actions"><a class="btn main" href="https://github.com/prabhu-mishra/NullVault/releases/latest"><svg class="i" aria-hidden="true"><use href="#Download"/></svg>Download from GitHub</a><span class="soon"><i aria-hidden="true"></i>Coming to F-Droid in 2027</span></div>
+    <div class="glass safe">
+      <h3>Stay safe</h3>
+      <p>Only install NullVault from this project's GitHub releases or Obtainium. Every official APK is signed with the same key. Its SHA-256 fingerprint is:</p>
+      <code class="mono">86:56:D9:23:0C:AB:A5:04:CD:25:36:7C:27:8E:B9:0B:AA:E6:D8:2A:11:A1:A3:86:03:15:7A:F8:B3:C7:9B:DE</code>
+    </div>
   </div>
   <div class="get"><ol class="group">
-    <li class="glass">Open the latest release and download the APK file.</li>
+    <li class="glass">Open the latest release and download the APK file, or add NullVault in Obtainium.</li>
     <li class="glass">Open the file. If Android asks, allow installs from your browser.</li>
     <li class="glass">In Settings, turn on biometric or device unlock.</li>
     <li class="glass">Add your items, then make a backup.</li>
@@ -330,6 +387,31 @@ footer a:hover{color:var(--text)}
 </footer>
 
 <script>
+(() => {
+  // What's new, one line at a time.
+  const lines = [...document.querySelectorAll('.news .roll span')];
+  if (lines.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let at = 0;
+    setInterval(() => {
+      if (document.hidden) return;
+      const old = lines[at];
+      at = (at + 1) % lines.length;
+      old.className = 'off';
+      lines[at].className = 'on';
+      setTimeout(() => { if (old.className === 'off') old.className = ''; }, 600);
+    }, 3200);
+  }
+
+  // Arrow buttons for the screenshots, one screenshot per press.
+  const shots = document.querySelector('.shots'), arrows = document.querySelector('.carousel');
+  arrows.hidden = false;
+  arrows.onclick = event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const step = shots.querySelector('figure').getBoundingClientRect().width + 18;
+    shots.scrollBy({ left: step * button.dataset.step, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+})();
 (() => {
   // The same colors the app uses: ground, then three glows, for dark and light.
   const STYLES = {
