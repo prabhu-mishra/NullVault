@@ -79,7 +79,7 @@ section{padding-block:clamp(52px,7vw,84px)}
 .w4{clip-path:var(--w4)}.w6{clip-path:var(--w6)}.w7{clip-path:var(--w7)}.w8{clip-path:var(--w8)}.w9{clip-path:var(--w9)}
 
 header{position:sticky;top:12px;z-index:5;margin-top:12px}
-nav{display:flex;align-items:center;gap:4px;padding:8px 8px 8px 12px;border-radius:99px!important;backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4)}
+header nav{display:flex;align-items:center;gap:4px;padding:8px 8px 8px 12px;border-radius:99px!important;backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4)}
 nav .brand{display:flex;align-items:center;gap:8px;font-weight:700;text-decoration:none;margin-right:auto}
 nav .brand svg{width:34px;height:34px}
 nav a.link{padding:10px 14px;border-radius:99px;text-decoration:none;color:var(--muted);font-size:.9375rem}
@@ -165,10 +165,19 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .get ol{list-style:none;padding:0;counter-reset:s}
 .get li{display:flex;gap:16px;align-items:center;padding:16px 20px;counter-increment:s}
 .get li::before{content:counter(s);display:grid;place-items:center;flex:none;width:40px;height:40px;font-weight:700;clip-path:var(--w8);background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent-text)}
-footer{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;padding-block:28px 44px;color:var(--muted);font-size:.9375rem}
-footer p{margin-right:auto}
-footer a{padding:10px 0;text-underline-offset:4px}
-footer a:hover{color:var(--text)}
+footer{margin-top:clamp(40px,6vw,72px);border-top:1px solid color-mix(in srgb,var(--text) 12%,transparent)}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr));gap:36px 28px;padding-block:clamp(44px,6vw,64px) 28px}
+footer .about .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.25rem;text-decoration:none}
+footer .about .brand svg{width:36px;height:36px}
+footer .about p{color:var(--muted);font-size:.9375rem;max-width:30ch;margin-top:12px}
+footer h2{font-size:.75rem;font-weight:400;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+footer ul{list-style:none;padding:0;margin:0}
+footer li a,footer li span{display:inline-block;padding:7px 0;font-size:.9375rem;text-decoration:none}
+footer li a:hover{color:var(--accent-text)}
+footer li span{color:var(--muted)}
+footer li small{margin-left:6px;font-size:.75rem;color:var(--accent-text)}
+footer .legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding-block:0 40px;color:var(--muted);font-size:.8125rem}
+footer .legal a{color:var(--text);text-underline-offset:4px}
 
 /* A version pill that cycles through what's new, like a release ticker. */
 .mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
@@ -214,6 +223,8 @@ footer a:hover{color:var(--text)}
   .tryit{max-width:none;margin-top:8px}
   .features{grid-template-columns:1fr}
   .know ul{grid-template-columns:1fr;gap:20px}
+  footer .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}
+  footer .about{grid-column:1/-1}
   nav a.link{display:none}
 }
 @media(max-width:480px){.perm .glass{flex-wrap:wrap}.perm .glass>div{flex:1 1 0}.perm .state{flex-basis:100%;padding-left:60px;margin-top:-12px}}
@@ -349,7 +360,7 @@ footer a:hover{color:var(--text)}
   </div>
 </div></section>
 
-<section style="padding-top:0"><div class="wrap"><div class="glass know">
+<section id="know" style="padding-top:0"><div class="wrap"><div class="glass know">
   <h2>Before you rely on it</h2>
   <ul>
     <li><h3>No independent review</h3><p>NullVault is a personal project. Nobody outside it has audited its security.</p></li>
@@ -364,7 +375,7 @@ footer a:hover{color:var(--text)}
     <h2>Get NullVault</h2>
     <p class="lead">NullVault isn't on the Play Store. Get it from GitHub, or add it to Obtainium to get each update automatically. The download is one APK file, about 3 MB.</p>
     <div class="actions"><a class="btn main" href="https://github.com/prabhu-mishra/NullVault/releases/latest"><svg class="i" aria-hidden="true"><use href="#Download"/></svg>Download from GitHub</a><span class="soon"><i aria-hidden="true"></i>Coming to F-Droid in 2027</span></div>
-    <div class="glass safe">
+    <div class="glass safe" id="safe">
       <h3>Stay safe</h3>
       <p>Only install NullVault from this project's GitHub releases or Obtainium. Every official APK is signed with the same key. Its SHA-256 fingerprint is:</p>
       <code class="mono">86:56:D9:23:0C:AB:A5:04:CD:25:36:7C:27:8E:B9:0B:AA:E6:D8:2A:11:A1:A3:86:03:15:7A:F8:B3:C7:9B:DE</code>
@@ -379,11 +390,39 @@ footer a:hover{color:var(--text)}
 </div></section>
 </main>
 
-<footer class="wrap">
-  <p>NullVault, GPL-3.0</p>
-  <a href="https://github.com/prabhu-mishra">prabhu-mishra</a>
-  <a href="https://github.com/prabhu-mishra/NullVault">Source code</a>
-  <a href="https://github.com/prabhu-mishra/NullVault/issues">Report a problem</a>
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="#top"><svg viewBox="10 10 92 88" aria-hidden="true"><use href="#logo" x="10" y="10" width="92" height="88"/><circle class="dot" r="4.6" fill="#e5484d"/></svg>NullVault</a>
+      <p>A free, open source password manager that keeps your vault on your Android phone.</p>
+    </div>
+    <nav aria-labelledby="f-product"><h2 id="f-product" class="mono">Product</h2><ul>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#inside">Screenshots</a></li>
+      <li><a href="#private">Privacy</a></li>
+      <li><a href="https://github.com/prabhu-mishra/NullVault/releases">Changelog</a></li>
+    </ul></nav>
+    <nav aria-labelledby="f-help"><h2 id="f-help" class="mono">Help</h2><ul>
+      <li><a href="https://github.com/prabhu-mishra/NullVault#readme">Guide</a></li>
+      <li><a href="#know">Before you rely on it</a></li>
+      <li><a href="https://github.com/prabhu-mishra/NullVault/issues/new">Report a problem</a></li>
+    </ul></nav>
+    <nav aria-labelledby="f-get"><h2 id="f-get" class="mono">Get it</h2><ul>
+      <li><a href="https://github.com/prabhu-mishra/NullVault/releases/latest">GitHub Releases</a></li>
+      <li><a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/prabhu-mishra/NullVault">Obtainium</a></li>
+      <li><span>F-Droid</span><small class="mono">2027</small></li>
+      <li><a href="#safe">Check your download</a></li>
+    </ul></nav>
+    <nav aria-labelledby="f-project"><h2 id="f-project" class="mono">Project</h2><ul>
+      <li><a href="https://github.com/prabhu-mishra/NullVault">Source code</a></li>
+      <li><a href="https://github.com/prabhu-mishra/NullVault/blob/main/LICENSE">License</a></li>
+      <li><a href="https://github.com/prabhu-mishra/NullVault/issues">Issues</a></li>
+    </ul></nav>
+  </div>
+  <div class="wrap legal mono">
+    <p>Free software under GPL-3.0</p>
+    <p>Made by <a href="https://github.com/prabhu-mishra">prabhu-mishra</a></p>
+  </div>
 </footer>
 
 <script>
