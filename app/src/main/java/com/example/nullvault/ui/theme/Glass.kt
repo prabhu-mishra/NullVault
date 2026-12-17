@@ -1,5 +1,8 @@
 package com.example.nullvault.ui.theme
 
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.border
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -106,17 +109,29 @@ internal fun glassColors(scheme: ColorScheme, style: GlassStyle, dark: Boolean, 
     )
 }
 
-/** Paints the backdrop: the ground color with a glow at the top, the side and the bottom. */
-fun Modifier.glassBackdrop(style: GlassStyle, dark: Boolean, accent: AccentColor): Modifier = drawWithCache {
+/**
+ * Paints the backdrop: the ground color with a glow at the top, the side and the bottom. By
+ * default it fills this element. Given [canvas], the whole window, and [shift], this element's
+ * place in it, it paints only its part of the window's backdrop, so a screen lines up exactly
+ * with the backdrop behind it.
+ */
+fun Modifier.glassBackdrop(
+    style: GlassStyle,
+    dark: Boolean,
+    accent: AccentColor,
+    canvas: Size = Size.Unspecified,
+    shift: Offset = Offset.Zero
+): Modifier = drawWithCache {
+    val area = if (canvas.isSpecified && canvas.minDimension > 0f) canvas else size
     val base = style.base(dark)
-    val reach = maxOf(size.width, size.height)
-    val places = listOf(Offset(size.width * .1f, size.height * .02f), Offset(size.width * 1.02f, size.height * .42f), Offset(size.width * .2f, size.height))
+    val reach = maxOf(area.width, area.height)
+    val places = listOf(Offset(area.width * .1f, area.height * .02f), Offset(area.width * 1.02f, area.height * .42f), Offset(area.width * .2f, area.height))
     val glows = style.glows(dark, accent).zip(places) { color, place ->
         Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), center = place, radius = reach * .58f)
     }
     onDrawBehind {
         drawRect(base)
-        glows.forEach { drawRect(it) }
+        translate(-shift.x, -shift.y) { glows.forEach { drawRect(it, size = area) } }
     }
 }
 

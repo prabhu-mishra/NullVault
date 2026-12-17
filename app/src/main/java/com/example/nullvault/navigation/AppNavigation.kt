@@ -1,5 +1,12 @@
 package com.example.nullvault.navigation
 
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.layout.onSizeChanged
 import com.example.nullvault.ui.screens.about.AboutScreen
 import com.example.nullvault.ui.screens.about.AboutPage
 import com.example.nullvault.ui.theme.glassColors
@@ -17,16 +24,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -57,8 +59,6 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.nullvault.AppShortcuts
@@ -111,6 +111,7 @@ private val tabs = listOf(
     BottomTab(Routes.ITEMS, "All items", VaultIcons.Items),
     BottomTab(Routes.SETTINGS, "Settings", VaultIcons.Sliders)
 )
+private val tabRoutes = tabs.map { it.route }.toSet()
 
 @Composable
 fun AppNavigation(
@@ -195,6 +196,11 @@ fun AppNavigation(
     val content by animateColorAsState(target.onSurface, tween(260), label = "theme-content")
     val scheme = target.copy(background = background, surface = surface, onBackground = content, onSurface = content)
     val backdrop = if (glass == null) Modifier else Modifier.glassBackdrop(glass, darkTheme, vm.accent)
+    var windowSize by remember { mutableStateOf(Size.Zero) }
+    // A screen's own copy of the backdrop, given how far below the window's top edge it starts.
+    val pageBackground: (Float) -> Modifier = { top ->
+        if (glass == null) solidPage(background) else Modifier.glassBackdrop(glass, darkTheme, vm.accent, windowSize, Offset(0f, top))
+    }
 
     BackHandler(enabled = vm.locked) {}
 
@@ -218,7 +224,7 @@ fun AppNavigation(
                 }
             }
         }
-        Box(Modifier.fillMaxSize().then(backdrop)) {
+        Box(Modifier.fillMaxSize().then(backdrop).onSizeChanged { windowSize = it.toSize() }) {
             when {
                 !splashFinished -> StartupSplash(onSkip = { if (activityStarted) minimumSplashTimeElapsed = true })
                 vm.loading -> StartupLoadingScreen()
@@ -244,6 +250,7 @@ fun AppNavigation(
                     pendingShortcut = pendingShortcut,
                     onShortcutHandled = onShortcutHandled,
                     background = if (glass == null) background else Color.Transparent,
+                    pageBackground = pageBackground,
                     biometricAvailable = biometricAvailable,
                     biometricsEnrolled = biometricsEnrolled,
                     autofillEnabled = autofillEnabled,
@@ -300,6 +307,7 @@ private fun VaultContent(
     pendingShortcut: String?,
     onShortcutHandled: () -> Unit,
     background: Color,
+    pageBackground: (Float) -> Modifier,
     biometricAvailable: Boolean,
     biometricsEnrolled: Boolean,
     autofillEnabled: Boolean,
@@ -311,8 +319,6 @@ private fun VaultContent(
 ) {
     val context = LocalContext.current
     val navController = rememberNavController()
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route
     val copyPassword: (String) -> Unit = { copyPasswordToClipboard(context, it, vm.clipboardCleanupEnabled, vm.clipboardTimeoutSeconds) }
     var searchFocusRequest by rememberSaveable { mutableIntStateOf(0) }
 
@@ -387,23 +393,28 @@ private fun VaultContent(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = background,
-        bottomBar = {
-            if (tabs.any { it.route == currentRoute }) {
-                VaultBottomBar(tabs, currentRoute, background) { navController.navigateToTab(it.route) }
-            }
-        }
+        // Only the status bar: the bottom bar and the navigation buttons belong to each screen.
+        contentWindowInsets = WindowInsets.statusBars
     ) { insets ->
+        val top = with(LocalDensity.current) { insets.calculateTopPadding().toPx() }
+        val tabBar: @Composable (String) -> Boolean = { route ->
+            if (route in tabRoutes) VaultBottomBar(tabs, route, Color.Transparent) { navController.navigateToTab(it.route) }
+            route in tabRoutes
+        }
+        CompositionLocalProvider(LocalPageBackground provides pageBackground(top), LocalTabBar provides tabBar) {
         NavHost(
             navController = navController,
             startDestination = Routes.OVERVIEW,
-            // Rows stay a comfortable width on a tablet or in landscape.
-            modifier = Modifier.fillMaxSize().padding(insets).wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 720.dp).fillMaxWidth(),
-            enterTransition = { fadeIn(tween(210)) + slideInVertically(tween(210)) { it / 32 } },
-            exitTransition = { fadeOut(tween(140)) },
-            popEnterTransition = { fadeIn(tween(210)) },
-            popExitTransition = { fadeOut(tween(140)) }
+            // Screens are full width so they slide edge to edge; each keeps its content narrow on tablets.
+            modifier = Modifier.fillMaxSize().padding(insets),
+            enterTransition = { pushEnter(tabRoutes) },
+            exitTransition = { pushExit(tabRoutes) },
+            popEnterTransition = { popEnter(tabRoutes) },
+            popExitTransition = { popExit(tabRoutes) },
+            predictivePopEnterTransition = { predictivePopEnter(tabRoutes) },
+            predictivePopExitTransition = { predictivePopExit(tabRoutes) }
         ) {
-            composable(Routes.OVERVIEW) {
+            page(Routes.OVERVIEW) {
                 OverviewScreen(
                     accounts = vm.accounts,
                     onAddAccount = { navController.navigate(Routes.form()) },
@@ -422,7 +433,7 @@ private fun VaultContent(
                     onEditAccount = { id -> navController.navigate(Routes.form(id)) }
                 )
             }
-            composable(Routes.ITEMS) {
+            page(Routes.ITEMS) {
                 AllItemsScreen(
                     accounts = vm.accounts,
                     filters = vm.accountFilters,
@@ -434,24 +445,24 @@ private fun VaultContent(
                     focusSearchRequest = searchFocusRequest
                 )
             }
-            composable(Routes.SETTINGS) { settingsScreen(null) }
-            composable(Routes.SETTINGS_PAGE, arguments = listOf(navArgument("page") { type = NavType.StringType })) { entry ->
+            page(Routes.SETTINGS) { settingsScreen(null) }
+            page(Routes.SETTINGS_PAGE, arguments = listOf(navArgument("page") { type = NavType.StringType })) { entry ->
                 settingsScreen(SettingsPage.fromName(entry.arguments?.getString("page")))
             }
-            composable(Routes.SETTINGS_SEARCH) {
+            page(Routes.SETTINGS_SEARCH) {
                 SettingsSearchScreen(onBack = { navController.popBackStack() }, onOpenPage = { navController.navigate(Routes.settings(it)) })
             }
-            composable(Routes.ABOUT) {
+            page(Routes.ABOUT) {
                 AboutScreen(page = null, onOpenPage = { navController.navigate(Routes.about(it)) }, onBack = { navController.popBackStack() })
             }
-            composable(Routes.ABOUT_PAGE, arguments = listOf(navArgument("page") { type = NavType.StringType })) { entry ->
+            page(Routes.ABOUT_PAGE, arguments = listOf(navArgument("page") { type = NavType.StringType })) { entry ->
                 AboutScreen(
                     page = AboutPage.fromName(entry.arguments?.getString("page")),
                     onOpenPage = { navController.navigate(Routes.about(it)) },
                     onBack = { navController.popBackStack() }
                 )
             }
-            composable(
+            page(
                 Routes.FORM,
                 arguments = listOf(
                     navArgument("id") { type = NavType.LongType; defaultValue = Routes.NEW_ACCOUNT },
@@ -474,13 +485,13 @@ private fun VaultContent(
                     onSave = { account -> vm.saveAccount(account) { navController.popBackStack() } }
                 )
             }
-            composable(Routes.DETAILS, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
-                val id = entry.arguments?.getLong("id") ?: return@composable
+            page(Routes.DETAILS, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+                val id = entry.arguments?.getLong("id") ?: return@page
                 val account = vm.account(id)
                 if (account == null) {
                     // Deleted, or no longer in the vault: leave the screen.
                     LaunchedEffect(Unit) { navController.popBackStack() }
-                    return@composable
+                    return@page
                 }
                 var confirmDelete by rememberSaveable { mutableStateOf(false) }
                 AccountDetailsScreen(
@@ -509,6 +520,7 @@ private fun VaultContent(
                     dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
                 )
             }
+        }
         }
         // Pop rather than switch tabs: switching would save the Backup page as the Settings tab's state.
         VaultDialogs(vm, onRestored = { navController.popBackStack(Routes.OVERVIEW, inclusive = false) })

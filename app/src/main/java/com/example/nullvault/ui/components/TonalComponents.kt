@@ -1,5 +1,7 @@
 package com.example.nullvault.ui.components
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
 import com.example.nullvault.ui.theme.accentFill
 import com.example.nullvault.ui.theme.glassEdge
 import androidx.compose.animation.core.Spring
@@ -568,11 +570,11 @@ fun VaultBottomBar(tabs: List<BottomTab>, selectedRoute: String?, container: Col
     ) {
         tabs.forEachIndexed { index, tab ->
             val selected = tab.route == selectedRoute
-            val grow = animateFloatAsState(
-                if (selected) 1f else 0f,
-                spring(dampingRatio = .75f, stiffness = Spring.StiffnessMediumLow),
-                label = "tab"
-            )
+            // Starts empty, so the shape grows in whenever a tab's screen appears.
+            val grow = remember { Animatable(0f) }
+            LaunchedEffect(selected) {
+                grow.animateTo(if (selected) 1f else 0f, spring(dampingRatio = .75f, stiffness = Spring.StiffnessMediumLow))
+            }
             val lobes = tabShapes[index % tabShapes.size]
             val source = remember { MutableInteractionSource() }
             val indicator = colors.primary.copy(alpha = .18f)
