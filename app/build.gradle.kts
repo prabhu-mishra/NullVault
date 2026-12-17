@@ -1,6 +1,14 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+// Release signing comes from signing.properties in the project root, which git ignores.
+// Without it the release APK is left unsigned, which is what F-Droid builds expect.
+val signing = rootProject.file("signing.properties").takeIf { it.exists() }?.let { file ->
+    Properties().apply { file.inputStream().use { load(it) } }
 }
 
 android {
@@ -10,14 +18,25 @@ android {
     }
 
     defaultConfig {
-        // Keep the installed package ID stable so existing vault data remains accessible.
-        applicationId = "com.example.nullvauilt"
+        // Changing this makes Android treat the app as a different one, with its own empty data.
+        applicationId = "io.github.prabhu_mishra.nullvault"
         minSdk = 24
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (signing != null) {
+            create("release") {
+                storeFile = rootProject.file(signing.getProperty("storeFile"))
+                storePassword = signing.getProperty("storePassword")
+                keyAlias = signing.getProperty("keyAlias")
+                keyPassword = signing.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -30,6 +49,7 @@ android {
             }
         }
         release {
+            if (signing != null) signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

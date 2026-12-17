@@ -1,0 +1,40 @@
+NullVault keeps your passwords in an encrypted vault on your device. It has no internet permission, no account and no cloud sync: nothing leaves your phone unless you make a backup file yourself.
+
+<b>What you can store</b>
+<ul>
+<li>Logins, secure notes, payment cards and Wi-Fi networks</li>
+<li>Two-factor (TOTP) codes from a setup key or an otpauth:// link, with a live countdown</li>
+<li>The last 10 passwords of each login</li>
+</ul>
+
+<b>Finding and organizing</b>
+<ul>
+<li>Search, categories, item-type filters, favorites and sorting</li>
+<li>An overview with password health: weak, reused, and not changed for over a year (it does not check breach databases)</li>
+<li>Bundled service icons, with no logo downloads</li>
+</ul>
+
+<b>Passwords</b>
+<ul>
+<li>Password and passphrase generator, also right in the item form: choose letters, numbers, symbols and your own text</li>
+<li>Android autofill (Android 8+) in apps and browsers, after device authentication, and offers to save new logins</li>
+<li>Import CSV exports from Chrome, Edge, Brave, Firefox, Bitwarden, KeePass(XC), 1Password and LastPass</li>
+</ul>
+
+<b>Security and privacy</b>
+<ul>
+<li>AES-GCM encryption with an Android Keystore key</li>
+<li>Unlock with biometrics or your device PIN, configurable auto-lock, and a Quick Settings tile to lock the vault</li>
+<li>Hide the app preview in recents, and clear copied secrets from the clipboard</li>
+<li>Passphrase-encrypted backup and restore, with a reminder when your last backup is out of date</li>
+</ul>
+
+<b>Look</b>
+<ul>
+<li>Light, dark and system themes, ten accent colors and an optional glass effect</li>
+<li>Searchable settings and a built-in offline guide</li>
+</ul>
+
+NullVault is a personal project and has not had an independent security audit. Keep backups, and don't use it as the only protection for high-value credentials.
+
+Brand icons are trademarks of their owners and are used only to identify services.

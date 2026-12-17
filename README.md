@@ -8,6 +8,12 @@ NullVault is a local Android password manager for organizing service accounts in
 
 Android users can download the latest APK from [GitHub Releases](https://github.com/prabhu-mishra/NullVault/releases/latest) and install it on their device. Android may ask you to allow installation from your browser or file manager before the APK can be installed.
 
+To get updates automatically, add NullVault to [Obtainium](https://github.com/ImranR98/Obtainium), which installs and updates apps straight from their GitHub releases:
+
+[<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/prabhu-mishra/NullVault)
+
+Version 1.4 has a new app ID, so Android installs it next to 1.3 and earlier instead of updating them. To move your vault, make a backup in the old app (Settings > Backup and import), restore it in the new one, then uninstall the old app.
+
 ## Features
 
 - Store logins, secure notes, payment cards, and Wi-Fi networks; create, edit, view, favorite, and delete them.
@@ -71,9 +77,17 @@ This is a single-module project. `app/src/main/java/com/example/nullvault/` cont
 
    GitHub Actions runs the same checks and builds the APK on every push to `main` and on pull requests.
 
+6. To build a signed release APK, create `signing.properties` in the project root (git ignores it) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`, then run:
+
+   ```sh
+   ./gradlew :app:assembleRelease
+   ```
+
+   Without that file the release APK is left unsigned.
+
 ### Testing next to an installed copy
 
-A debug build cannot update a copy signed with a different key, and uninstalling that copy deletes its vault. To test without touching an installed NullVault, build a copy with its own application ID (`com.example.nullvauilt.dev`) that installs alongside it:
+A debug build cannot update a copy signed with a different key, and uninstalling that copy deletes its vault. To test without touching an installed NullVault, build a copy with its own application ID (`io.github.prabhu_mishra.nullvault.dev`) that installs alongside it:
 
 ```sh
 ./gradlew :app:assembleDebug -PsideBySide
@@ -84,7 +98,7 @@ adb install -r app/build/outputs/apk/debug/NullVault.apk
 
 Account data is stored locally and encrypted with AES-GCM using an Android Keystore key. The in-app biometric/device-credential prompt gates access to the vault; it does not require biometric authorization for each encryption-key operation. Backup files use a separate passphrase-derived AES-GCM format. The autofill service releases credentials only after Android device authentication, and only offers logins whose saved website matches the requesting site's registrable domain (or, for apps, whose name matches the app). The app does not provide cloud sync. These implementation details are not a security guarantee: the project has not been professionally reviewed or independently audited. Do not use it as the sole protection for high-value credentials without your own security assessment and backups.
 
-The source namespace is `com.example.nullvault`. The installed application ID remains `com.example.nullvauilt` so existing installations keep the same Android package identity and access to their app data. Do not change that ID without a tested migration plan. `SERVICE_ICON_ASSETS.md` documents bundled icon sources and brand-usage limitations.
+The source namespace is `com.example.nullvault` and the application ID is `io.github.prabhu_mishra.nullvault`. Versions up to 1.3.0 used the ID `com.example.nullvauilt`, so Android installs 1.4 as a separate app. To move a vault, make a backup in the old app (Settings > Backup and import) and restore it in the new one, then uninstall the old app. `SERVICE_ICON_ASSETS.md` documents bundled icon sources and brand-usage limitations.
 
 ## License
 

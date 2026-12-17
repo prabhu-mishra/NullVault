@@ -26,6 +26,14 @@ data class Release(val version: String, val title: String, val changes: List<Str
 /** What changed in each version, newest first. The first one is the version being built. */
 val releases = listOf(
     Release(
+        "1.4", "Smoother moves",
+        listOf(
+            "Screens open and close with a short slide and fade, and tabs switch with a crossfade.",
+            "Predictive back: on Android 14 and later, the back gesture shows where it will take you before you let go.",
+            "A new app ID for F-Droid. Android installs 1.4 as a separate app, so move your vault with a backup from the old one."
+        )
+    ),
+    Release(
         "1.3", "Make it yours",
         listOf(
             "Ten accent colors, and an optional glass effect with six styles.",

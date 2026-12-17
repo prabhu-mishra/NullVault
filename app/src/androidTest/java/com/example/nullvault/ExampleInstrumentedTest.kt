@@ -20,6 +20,6 @@ class ExampleInstrumentedTest {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
         // The application ID stays legacy-stable to preserve installed vault data.
-        assertEquals("com.example.nullvauilt", appContext.packageName)
+        assertEquals("io.github.prabhu_mishra.nullvault", appContext.packageName)
     }
 }

@@ -353,7 +353,8 @@ class AccountRepository(
             const val TRANSFORMATION = "AES/GCM/NoPadding"
             const val GCM_IV_LENGTH = 12
             const val GCM_TAG_LENGTH = 128
-            // Stable on purpose: changing this breaks decryption of existing encrypted vaults.
+            // Stable on purpose: changing this breaks decryption of existing encrypted vaults. It names
+            // the app's first application ID and does not follow later changes to it.
             val AAD = "com.example.nullvauilt:accounts:v1".toByteArray(StandardCharsets.UTF_8)
         }
     }
